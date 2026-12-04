@@ -1,6 +1,6 @@
 # Way of the Pico
 
-#### By **[Phil Windley](https://www.windley.com)**, creator of the pico model. 
+#### **[Phil Windley](https://www.windley.com)**, creator of the pico model. 
 
 Programming models shape how builders think, and that is still true when the builder is a coding agent. Picos are a programming model far enough from the mainstream that most developers, human or not, start out writing them like a web service with a database. This page is that mindset: where picos came from, what they borrow from actors and Smalltalk, and the habits of thought that make them easy to work with instead of strange. It is not a tutorial. The [Pico Labs documentation](https://picolabs.atlassian.net/wiki/spaces/docs/overview) and the [pico overview](/pico-overview) in the [engine repo](https://github.com/Picolab/pico-engine) cover what picos are and how to program them.
 
