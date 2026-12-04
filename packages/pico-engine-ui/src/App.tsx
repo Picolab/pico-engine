@@ -102,11 +102,12 @@ const App: React.FC = () => {
     );
   }
 
+  // One PicosPage instance for mesh and pico/tab URLs. Separate route elements
+  // remounted on every navigation and re-ran fetchAllWithBootstrapRetry (full
+  // mesh walk) — the log flood when leaving the mesh for a pico.
   return (
     <HashRouter>
       <Routes>
-        <Route path="/pico/:eci/:tab" element={<PicosPage />} />
-        <Route path="/pico/:eci" element={<PicosPage />} />
         <Route path="*" element={<PicosPage />} />
       </Routes>
     </HashRouter>

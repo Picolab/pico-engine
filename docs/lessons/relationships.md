@@ -17,7 +17,7 @@ When you finish you will be able to:
 
 **Before you begin**, finish:
 
-- [Quickstart](/lessons/quickstart): install rulesets
+- [Quickstart](/developing/quickstart): install rulesets
 - [Events and Queries](/lessons/events-and-queries): channels, and events raised on them
 - [Pico State](/lessons/pico-state): entity variables, simple and complex
 - [Pico-Based Systems](/lessons/pico-based-systems): create and delete children, and install rulesets in them (you'll rebuild the registration system from it here)

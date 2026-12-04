@@ -22,7 +22,7 @@ pico-engine
 
 Open <http://localhost:3000>. Your first visit registers a passkey and creates your root pico. From the UI you can create child picos, install rulesets, send test events and inspect the logs.
 
-Configuration, Docker, multiple engines and security settings are in the [operator guide](pico-engine.md).
+Docker, AWS, running from source, and more than one engine are in [Running the Pico Engine](developing/running.md). Every setting is in the [operator guide](pico-engine.md).
 
 ## Try It!
 

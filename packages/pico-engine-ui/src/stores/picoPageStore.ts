@@ -120,7 +120,15 @@ export default (function picoPageStore() {
     notify();
   }
 
+  let bootstrapScheduled = false;
+
   function fetchAllWithBootstrapRetry() {
+    // Module-level store survives route changes; only bootstrap once per page
+    // load. Re-entry used to re-walk the whole mesh (see App route remount fix).
+    if (bootstrapScheduled) {
+      return;
+    }
+    bootstrapScheduled = true;
     fetchAll();
     for (const ms of [500, 1500, 3000]) {
       window.setTimeout(() => {

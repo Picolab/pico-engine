@@ -159,7 +159,7 @@ Uses the io.picolabs.tmdb module. The API key is install configuration.
 You never want an API key in a KRL file: source gets copied, committed to repositories, and served from web servers. This lesson's rulesets don't contain one. The key arrives when the ruleset is **installed**, in the **config** that accompanies the install request:
 
 1. Make a child pico, say `movies`.
-2. On its **Rulesets** tab, under **Install Ruleset by URL**, install `io.picolabs.tmdb.krl` first, with **Config** left alone. (From a file, use a `file://` URL, as in the [Quickstart](/lessons/quickstart).)
+2. On its **Rulesets** tab, under **Install Ruleset by URL**, install `io.picolabs.tmdb.krl` first, with **Config** left alone. (From a file, use a `file://` URL, as in the [Quickstart](/developing/quickstart).)
 3. Install `com.example.my_movie_app.krl` with **Config** set to:
 
    ```json

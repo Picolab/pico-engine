@@ -7,8 +7,7 @@ An implementation of the [pico-engine](http://www.windley.com/archives/2016/03/r
 
 ## Getting Started / Installing / Configuration
 
-See [packages/pico-engine](https://github.com/Picolab/pico-engine/tree/master/packages/pico-engine#readme)
-for detailed step-by-step instructions to get started.
+See [Running the Pico Engine](https://docs.picolabs.io/#/developing/running) for the ways to run it (npm, Docker, the published image on AWS, and from source), and the [Quickstart](https://docs.picolabs.io/#/developing/quickstart) for a first ruleset.
 
 ## Contributing
 
@@ -27,18 +26,17 @@ However they live in this repository in the `packages/` directory (mono-repo sty
  * **krl-generator** - generates KRL from an AST (AST -> String)
  * **krl-editor** - in browser editor for KRL
 
-To run the pico-engine in development mode do the following:
+To run the pico-engine from a checkout:
 
 ```sh
 $ git clone https://github.com/Picolab/pico-engine.git
 $ cd pico-engine
 $ npm run setup
-$ npm start
+$ npm run build
+$ PICO_ENGINE_HOME=~/.pico-engine-dev npm start
 ```
 
-That will start the server and run the test. `npm start` is simply an alias for `cd packages/pico-engine && npm start`
-
-**Build:** `npm run build` at the repo root builds every package that defines a `build` script (parser, stdlib, core, engine, and the UI bundle copied into `packages/pico-engine/public/`). Restart the engine after a build if it is already running.
+`npm start` is an alias for `cd packages/pico-engine && npm start`, which recompiles and restarts the engine as you change it. See [From source](https://docs.picolabs.io/#/developing/running?id=_4-from-source) for what each step does and when you need to rebuild.
 
 **NOTE about dependencies:** generally don't use `npm i`, rather use `npm run setup` from the root. [lerna](https://github.com/lerna/lerna) will link up the packages so when you make changes in one package, it will be used in others.
 
@@ -53,8 +51,6 @@ Each sub-package has it's own tests. And the `npm start` command is wired to wat
 $ cd packages/krl-parser/
 $ npm start
 ```
-
-NOTE: When running via `npm start` the `PICO_ENGINE_HOME` will default to your current directory i.e. your clone of this repository.
 
 ### Making changes
 

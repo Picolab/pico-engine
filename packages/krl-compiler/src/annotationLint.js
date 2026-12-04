@@ -172,6 +172,17 @@ function lintExampleKeys (ast, rulesetSchema, warn) {
   }
 }
 
+function documentedAttrsFromRule (rule) {
+  if (!rule || !rule.doc || !rule.doc.tags) return []
+  return rule.doc.tags.filter(function (t) {
+    return t.kind === 'attr'
+  }).map(function (t) {
+    return { name: t.name, type: t.type || 'Any' }
+  })
+}
+
+// Only @attr tags count. Inferred attrs (event:attr use → Any) do not: several
+// rules may select the same event and document different subsets of attributes.
 function lintSameRulesetAttrTypeConflicts (operations, warn, ast) {
   const byEntry = {}
   for (const op of operations) {
@@ -179,7 +190,8 @@ function lintSameRulesetAttrTypeConflicts (operations, warn, ast) {
       const key = derive.entryKey(ent)
       if (!key) continue
       if (!byEntry[key]) byEntry[key] = []
-      byEntry[key].push({ rule: op.rule, attrs: op.attrs })
+      const ruleAst = ruleByName(ast, op.rule)
+      byEntry[key].push({ rule: op.rule, attrs: documentedAttrsFromRule(ruleAst) })
     }
   }
   for (const key of Object.keys(byEntry)) {
@@ -194,6 +206,8 @@ function lintSameRulesetAttrTypeConflicts (operations, warn, ast) {
     }
     for (const attrName of Object.keys(typesByAttr)) {
       const byRule = typesByAttr[attrName]
+      // An attr documented on only one of the sibling rules is fine.
+      if (Object.keys(byRule).length < 2) continue
       const types = {}
       for (const ruleName of Object.keys(byRule)) {
         types[byRule[ruleName]] = true

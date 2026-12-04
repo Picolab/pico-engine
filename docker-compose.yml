@@ -1,4 +1,5 @@
-# Local pico-engine 1.5.2 from this checkout (Dockerfile.local).
+# Local pico-engine built from this checkout (Dockerfile.local).
+# See https://docs.picolabs.io/#/developing/running?id=_2-docker-on-your-machine
 #
 # Build:  docker compose build
 # Run:    docker compose up -d
@@ -16,7 +17,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.local
-    image: picolabs/pico-engine:1.5.2
+    image: picolabs/pico-engine:local
     ports:
       - "3001:3000"
     volumes:

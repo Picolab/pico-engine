@@ -21,7 +21,7 @@ In the cookbook, [Two picos talking](/cookbook/two_picos/) and [Collection](/coo
 
 ## Back to the lessons
 
-The main sequence starts at the [Quickstart](/lessons/quickstart).
+The main sequence starts at the [Quickstart](/developing/quickstart).
 
 ---
 

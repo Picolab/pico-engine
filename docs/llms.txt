@@ -12,6 +12,9 @@ Machine-readable index for agents working with picos and KRL.
 
 - Pico overview: pico-overview.md
 - Developing with Picos: developing/README.md
+- Developing: Way of the Pico: developing/way-of-the-pico.md
+- Developing: Quickstart: developing/quickstart.md
+- Developing: Running the Pico Engine: developing/running.md
 - Developing: Programming Workflow: developing/workflow.md
 - Developing: Event Loop Introduction: developing/event-loop.md
 - Developing: Tips: developing/tips.md
@@ -34,7 +37,6 @@ Machine-readable index for agents working with picos and KRL.
 - Pico engine operator guide: pico-engine.md
 - Pico views: pico-views.md
 - Programming lessons: lessons/README.md
-- Lesson: Quickstart: lessons/quickstart.md
 - Lesson: Events and Queries: lessons/events-and-queries.md
 - Lesson: Pico State: lessons/pico-state.md
 - Lesson: Modules and External APIs: lessons/modules-and-apis.md

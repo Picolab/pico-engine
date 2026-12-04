@@ -36,7 +36,7 @@ The [Persistent Variables](/krl/persistent-variables/) section of the KRL manual
 
 ## Store a name
 
-Start with the smallest case: one pico, one remembered name. Save this ruleset in a file, `hello_world_state.krl`, and install it on the new pico from a `file://` URL (so that flush rereads your file; see the [Quickstart](/lessons/quickstart)). It keeps the rid `io.picolabs.hello_world`, and you'll change this one file as the lesson goes on, flushing after each change:
+Start with the smallest case: one pico, one remembered name. Save this ruleset in a file, `hello_world_state.krl`, and install it on the new pico from a `file://` URL (so that flush rereads your file; see the [Quickstart](/developing/quickstart)). It keeps the rid `io.picolabs.hello_world`, and you'll change this one file as the lesson goes on, flushing after each change:
 
 ```krl
 ruleset io.picolabs.hello_world {

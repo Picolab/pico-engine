@@ -57,6 +57,7 @@ import TestingSavedPanel from "./TestingSavedPanel";
 
 interface Props {
   pico: PicoBox;
+  isTabActive?: boolean;
 }
 
 function entrySendLabel(op: RulesetSchemaOperation): string {
@@ -93,7 +94,7 @@ function writeStoredTestingRid(uiEci: string, rid: string) {
   }
 }
 
-const Testing: React.FC<Props> = ({ pico }) => {
+const Testing: React.FC<Props> = ({ pico, isTabActive = true }) => {
   const [searchParams] = useSearchParams();
   const tryParams = parseTestingTryParams("?" + searchParams.toString());
 
@@ -122,6 +123,10 @@ const Testing: React.FC<Props> = ({ pico }) => {
   const [selectedRid, setSelectedRid] = React.useState<string>("");
   const [consoleExpr, setConsoleExpr] = React.useState<string>("");
   const [consoleWaiting, setConsoleWaiting] = React.useState(false);
+  const [freeDomain, setFreeDomain] = React.useState("");
+  const [freeName, setFreeName] = React.useState("");
+  const [freeAttrsJson, setFreeAttrsJson] = React.useState("{}");
+  const [freeWaiting, setFreeWaiting] = React.useState(false);
   const [history, setHistory] = React.useState<TestingHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = React.useState(false);
   const [saved, setSaved] = React.useState<TestingSavedRequest[]>([]);
@@ -158,15 +163,19 @@ const Testing: React.FC<Props> = ({ pico }) => {
   }
 
   React.useEffect(() => {
+    if (!isTabActive) {
+      return;
+    }
     picoDetails.load();
     getTestingECI.load();
     setTestingSchema({});
     setSelectedRid(readStoredTestingRid(pico.eci) || "");
     refreshHistory();
     refreshSaved();
-  }, [pico.eci]);
+  }, [pico.eci, isTabActive]);
 
   React.useEffect(() => {
+    if (!isTabActive) return;
     const list = picoDetails.data?.rulesets || [];
     if (!list.length) return;
     if (tryParams?.rid && list.some((r) => r.rid === tryParams.rid)) {
@@ -185,7 +194,7 @@ const Testing: React.FC<Props> = ({ pico }) => {
     const fallback = list[0].rid;
     setSelectedRid(fallback);
     writeStoredTestingRid(pico.eci, fallback);
-  }, [pico.eci, picoDetails.data, tryParams?.rid, selectedRid]);
+  }, [pico.eci, picoDetails.data, tryParams?.rid, selectedRid, isTabActive]);
 
   React.useEffect(() => {
     if (getTestingECI.data) {
@@ -194,13 +203,14 @@ const Testing: React.FC<Props> = ({ pico }) => {
   }, [getTestingECI.data]);
 
   React.useEffect(() => {
-    if (!selectedRid) return;
+    if (!isTabActive || !selectedRid) return;
     const cacheKey = testingSchemaCacheKey(pico.eci, selectedRid);
     if (testingSchema[cacheKey] !== undefined) return;
     getTestingSchema(selectedRid);
-  }, [selectedRid, pico.eci, testingSchema]);
+  }, [selectedRid, pico.eci, testingSchema, isTabActive]);
 
   React.useEffect(() => {
+    if (!isTabActive) return;
     if (!tryParams?.rid || tryParams.rid !== selectedRid) return;
     const block =
       testingSchema[testingSchemaCacheKey(pico.eci, selectedRid)];
@@ -239,7 +249,7 @@ const Testing: React.FC<Props> = ({ pico }) => {
       });
     }, 100);
     return () => window.clearTimeout(t);
-  }, [tryParams, testingSchema, selectedRid]);
+  }, [tryParams, testingSchema, selectedRid, isTabActive]);
 
   async function finishTry(
     meta: TestingRunSpec,
@@ -571,6 +581,128 @@ const Testing: React.FC<Props> = ({ pico }) => {
                 }
               >
                 {consoleWaiting ? "Evaluating…" : "Evaluate"}
+              </button>
+            </form>
+          </div>
+
+          <div className="border rounded p-2 mb-3 bg-light">
+            <h4 className="h6 mb-2">Free-form event</h4>
+            <p className="small text-muted mb-2">
+              Raise any event on the selected ECI (maintenance and setup that
+              are not on the ruleset schema). Still subject to that channel&apos;s
+              event policy — use a <code>*</code> channel for{" "}
+              <code>crm:refresh_policy</code> and similar.
+            </p>
+            <form
+              className="mb-0"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const domain = freeDomain.trim();
+                const name = freeName.trim();
+                if (!domain || !name) return;
+                let attrs: Record<string, unknown> = {};
+                try {
+                  const parsed = JSON.parse(
+                    freeAttrsJson.trim() === "" ? "{}" : freeAttrsJson
+                  );
+                  if (
+                    parsed === null ||
+                    typeof parsed !== "object" ||
+                    Array.isArray(parsed)
+                  ) {
+                    throw new Error("Attributes must be a JSON object");
+                  }
+                  attrs = parsed as Record<string, unknown>;
+                } catch (err) {
+                  setIsTesting(false);
+                  setTestError(String(err));
+                  setTestResult(null);
+                  return;
+                }
+                setFreeWaiting(true);
+                setIsTesting(true);
+                setTestError(null);
+                setTestResult(null);
+                const label = `${domain}:${name}`;
+                try {
+                  const data = await apiPost(
+                    `/c/${testingECI}/event-wait/${encodeURIComponent(
+                      domain
+                    )}/${encodeURIComponent(name)}`,
+                    attrs,
+                    false
+                  );
+                  const text = JSON.stringify(data, undefined, 2);
+                  await finishTry(
+                    {
+                      kind: "event",
+                      rid: selectedRid || "(free-form)",
+                      label,
+                      domain,
+                      eventName: name,
+                      payload: attrs,
+                    },
+                    text,
+                    errorFromResultJson(text)
+                  );
+                } catch (err) {
+                  await finishTry(
+                    {
+                      kind: "event",
+                      rid: selectedRid || "(free-form)",
+                      label,
+                      domain,
+                      eventName: name,
+                      payload: attrs,
+                    },
+                    null,
+                    String(err)
+                  );
+                } finally {
+                  setFreeWaiting(false);
+                }
+              }}
+            >
+              <div className="form-row">
+                <div className="form-group col-md-4 mb-2">
+                  <label className="small mb-1 d-block">Domain</label>
+                  <input
+                    className="form-control form-control-sm text-mono"
+                    placeholder="crm"
+                    value={freeDomain}
+                    onChange={(ev) => setFreeDomain(ev.target.value)}
+                  />
+                </div>
+                <div className="form-group col-md-4 mb-2">
+                  <label className="small mb-1 d-block">Type</label>
+                  <input
+                    className="form-control form-control-sm text-mono"
+                    placeholder="refresh_policy"
+                    value={freeName}
+                    onChange={(ev) => setFreeName(ev.target.value)}
+                  />
+                </div>
+              </div>
+              <label className="small mb-1 d-block">Attributes (JSON object)</label>
+              <textarea
+                className="form-control form-control-sm text-mono mb-2"
+                rows={4}
+                placeholder="{}"
+                value={freeAttrsJson}
+                onChange={(ev) => setFreeAttrsJson(ev.target.value)}
+              />
+              <button
+                type="submit"
+                className="btn btn-sm btn-warning"
+                disabled={
+                  freeWaiting || !freeDomain.trim() || !freeName.trim()
+                }
+              >
+                {freeWaiting
+                  ? "Sending…"
+                  : freeDomain.trim() && freeName.trim()
+                    ? `${freeDomain.trim()}:${freeName.trim()}`
+                    : "Raise event"}
               </button>
             </form>
           </div>

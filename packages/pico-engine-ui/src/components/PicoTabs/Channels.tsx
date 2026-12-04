@@ -39,6 +39,7 @@ const MESH_OAUTH_EXEMPT_TAG = "mesh-oauth-exempt";
 
 interface Props {
   pico: PicoBox;
+  isTabActive?: boolean;
 }
 
 const TOKEN_EXPIRY_OPTIONS = [
@@ -708,7 +709,7 @@ function ChannelEditPanel({
   );
 }
 
-const Channels: React.FC<Props> = ({ pico }) => {
+const Channels: React.FC<Props> = ({ pico, isTabActive = true }) => {
   const [searchParams] = useSearchParams();
   const focusChannel = searchParams.get("focus") || "";
 
@@ -756,8 +757,11 @@ const Channels: React.FC<Props> = ({ pico }) => {
   const [meshOAuthEnabled, setMeshOAuthEnabled] = React.useState(false);
 
   React.useEffect(() => {
+    if (!isTabActive) {
+      return;
+    }
     fetchMeshOAuthEnabled().then(setMeshOAuthEnabled);
-  }, [pico.eci]);
+  }, [pico.eci, isTabActive]);
 
   const addChannel = useAsyncAction<{ eci: string; data: any }>(
     ({ eci, data }) =>
@@ -793,8 +797,11 @@ const Channels: React.FC<Props> = ({ pico }) => {
   );
 
   React.useEffect(() => {
+    if (!isTabActive) {
+      return;
+    }
     picoDetails.load();
-  }, [pico.eci]);
+  }, [pico.eci, isTabActive]);
 
   React.useEffect(() => {
     if (focusChannel) {

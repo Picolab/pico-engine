@@ -132,22 +132,24 @@ Moving picos between engines ([pico-move.md](./pico-move.md)), pico-level schema
 
 How to think about a pico system, and the practical notes for writing KRL on this engine: how a ruleset gets from your editor into a running pico, what the engine does when an event arrives, and the mistakes that cost the most time.
 
-If you're new, read [Way of the Pico](/developing/way-of-the-pico) for the model, then the [Programming lessons](/lessons/), which build a working system step by step. Come back here when you want the "why did that happen?" and "how do I set things up?" answers.
+If you're new, read [Way of the Pico](/developing/way-of-the-pico) for the model, get an engine running with the [Quickstart](/developing/quickstart), then work through the [Programming lessons](/lessons/), which build a working system step by step. Come back here when you want the "why did that happen?" and "how do I set things up?" answers.
 
 ## In this section
 
 1. [Way of the Pico](/developing/way-of-the-pico): the programming model, and the habits that keep a pico system easy to change.
-2. [Programming Workflow](/developing/workflow): develop, build, deploy, test, and release a ruleset.
-3. [Event Loop Introduction](/developing/event-loop): the five phases a pico goes through for every event, and why rule order can surprise you.
-4. [Tips](/developing/tips): engine setup, hosting and flushing rulesets, `krl-check`, and short technique tips (data, HTTP, picos working together).
-5. [Event and Query URLs with Postman](/developing/postman): building Sky event and query requests in Postman (or `curl`).
-6. [KRL misconceptions and common errors](/developing/misconceptions): where habits from other languages mislead, and the typos that are hard to see.
-7. [Webhook signatures](/developing/webhook-signatures): check a Square-style signature over the raw body.
-8. [AI tools over MCP](/developing/mcp-ai-tools): connect Claude, or another remote MCP client, to a channel or a mesh.
+2. [Quickstart](/developing/quickstart): install and run the engine, meet your root pico, and install and flush a first ruleset.
+3. [Running the Pico Engine](/developing/running): the four ways to run it (npm, Docker, the published image on AWS, from source), and data directories, multiple engines, HTTPS, and recovery.
+4. [Programming Workflow](/developing/workflow): develop, build, deploy, test, and release a ruleset.
+5. [Event Loop Introduction](/developing/event-loop): the five phases a pico goes through for every event, and why rule order can surprise you.
+6. [Tips](/developing/tips): hosting and flushing rulesets, `krl-check`, and short technique tips (data, HTTP, picos working together).
+7. [Event and Query URLs with Postman](/developing/postman): building Sky event and query requests in Postman (or `curl`).
+8. [KRL misconceptions and common errors](/developing/misconceptions): where habits from other languages mislead, and the typos that are hard to see.
+9. [Webhook signatures](/developing/webhook-signatures): check a Square-style signature over the raw body.
+10. [AI tools over MCP](/developing/mcp-ai-tools): connect Claude, or another remote MCP client, to a channel or a mesh.
 
 ## Elsewhere in the docs
 
-- [Programming lessons](/lessons/): hands-on lessons from the Quickstart to scatter-gather.
+- [Programming lessons](/lessons/): hands-on lessons from events and queries to scatter-gather.
 - [KRL manual](/krl/): the language and its libraries.
 - [Event Exchange Protocol](/exp/): the Sky event and query APIs.
 - [Cookbook](/cookbook/): runnable demos from the **Try It!** tab.
@@ -156,7 +158,629 @@ The engine listens on port 3000 by default, so the examples here use `http://loc
 
 ---
 
-<small>Section intro for pages ported from the Pico Labs wiki (Programming Workflow, Event Loop Introduction, Developer Tips, Event and Query URLs with Postman, KRL misconceptions, and the KRL Cookbook tips), updated for this engine.</small>
+<small>Section intro for pages ported from the Pico Labs wiki (Quickstart, Programming Workflow, Event Loop Introduction, Developer Tips, Event and Query URLs with Postman, KRL misconceptions, and the KRL Cookbook tips), updated for this engine.</small>
+
+
+---
+
+# Developing: Way of the Pico
+
+# Way of the Pico
+
+**[Phil Windley](https://www.windley.com)**, creator of the pico model. This is an introduction, in the first person, to how the model wants to be used.
+
+Programming models shape how builders think, and that is still true when the builder is a coding agent. Picos are a programming model far enough from the mainstream that most developers, human or not, start out writing them like a web service with a database. This page is that mindset: where picos came from, what they borrow from actors and Smalltalk, and the habits of thought that make them easy to work with instead of strange. It is not a tutorial. The [Pico Labs documentation](https://picolabs.atlassian.net/wiki/spaces/docs/overview) and the [pico overview](/pico-overview) in the [engine repo](https://github.com/Picolab/pico-engine) cover what picos are and how to program them.
+
+I've always been intrigued by programming models. In grad school I gravitated to languages that were outside the mainstream. Smalltalk offered an intriguing look at objects. Prolog offered declarative programming through rules. Lisp seemed foundational, capable of exploring the essence of what it means to program. My dissertation was in hardware verification using a system called HOL, which was built (and extended) in a functional language called ML.
+
+As a professor, I taught the programming models class and made my students spend the entire semester in Scheme so they would have to think in a new way. That idea is important. The choice of programming language has a great impact on important properties of the resulting system, but the choice of programming model has an even larger impact on the way the builders think. A model decides which problems look easy, which look hard, and which don't look like problems at all.
+
+Even in the age of AI, where machines generate much of the code, the choice of models and frameworks shapes how the builders, human or not, approach the problem. A coding agent doesn't arrive without a point of view. It has absorbed millions of programs, and most of them share a model: a service that answers requests, a database that holds state, and a process that runs until someone restarts it. Ask an agent for an application and that's what you get, because it's the architecture the agent has seen most, not because it fits the problem. The model is still doing the thinking; it's just doing it where no one can see it.
+
+If anything, models matter more now. When code was expensive, the cost of writing it limited how far a poor architecture could spread. When code is cheap, an agent can generate a large, working system in the wrong model in an afternoon, and nobody notices the mismatch until the system has to change, grow, or move. The scarce skill isn't writing the code anymore. It's choosing the shape the code should take and noticing when generated code drifts out of it.
+
+This isn't an abstract worry for me. In [One Billion Thousand-Dollar Markets](https://www.windley.com/archives/2026/11/one_billion_thousand-dollar_markets.shtml), I argued that cheap software will let small organizations have software built to fit how they actually work. Most of that software will be written with an agent's help, and the model the agent works in will decide whether the result belongs to the people who use it or just runs on someone's server. A good model also makes generated code easier to check. When the parts are small, the boundaries are clear, and the messages between parts are explicit, you can look at one piece and know what it listens for, what it changes, and what it tells others. That's a property of the model, not the language, and it's what I want from any system I'll have to live with for years.
+
+Picos are a programming model, and one far enough from the mainstream that newcomers usually bring the wrong model with them. I see it almost every time a student or a new contributor writes their first pico application. They create one pico, call it something like "manager," and give it a map of every sensor, vehicle, or customer in the system. They name their events like function calls (`update_sensor`, `get_status`, `do_report`) and poll a query in a loop when they need to know whether something changed. The code runs, but it fights the model at every turn; it's a web service with a database, wearing a pico costume.
+
+Coding agents do exactly the same thing. Picos look familiar enough (rules, functions, JSON, HTTP) that familiar habits seem to apply. They don't. Picos rest on a different set of assumptions about what a program is, and without those assumptions the engine feels strange in ways that are hard to name. The rest of this page names them. I've been working on this idea in one form or another for almost twenty years, and the mindset is the part I've found hardest to write down.
+
+## Where picos came from
+
+I didn't set out to build a programming model for distributed systems. In 2007 I co-founded Kynetx with Steve Fulling, and KRL began life as a language for changing web pages on the fly, using rules that lived in the cloud and responded to what a person was doing in the browser. Rules that react to events turned out to be good for much more than web pages. Over the next few years [the language got away from me](https://www.linuxjournal.com/content/true-internet-things), and the things that ran those rules grew identity, storage, and channels to one another. By 2011 I was writing about [personal event networks](https://www.windley.com/archives/2011/11/personal_event_networks_and_value.shtml): a personal cloud that sees events from all the products and services a person uses and acts on that person's behalf.
+
+The name came later. Mickey McManus, one of the authors of [*Trillions*](http://www.amazon.com/exec/obidos/ASIN/B008SGNFJQ/technometria-20), talked about persistent data objects, packets of data that would live on the network indefinitely. The idea stuck with me, but it seemed incomplete. Why should they only be data? If they could compute, they could act on that data for whatever they represented, so persistent data objects became persistent compute objects, and persistent compute objects, PCOs, became picos.
+
+The name fit for another reason. Pico is the prefix for one-trillionth, which seemed right for an idea I'd picked up from a book called *Trillions*. I imagined an internet populated by trillions of picos, each persistently carrying out its individual mission in relationships with others. I wrote down their [fundamental features](https://www.windley.com/archives/2013/10/fundamental_features_of_persistent_compute_objects.shtml) in 2013, and that picture of the internet has guided the work ever since.
+
+Most of what picos are came from real use. CloudOS and [SquareTag](https://www.windley.com/tags/squaretag.shtml) gave people a pico for each of their things. [Fuse](https://www.windley.com/tags/fuse.shtml), a connected-car platform, gave every vehicle a pico fed by an OBD-II device and taught us how owners, fleets, and vehicles relate to each other. A guard-tour system and a prototype of BYU's course registration showed how far the idea of one pico per entity could go. The [design emerged](https://www.windley.com/archives/2022/07/the_most_inventive_thing_ive_done.shtml) from those projects rather than from a plan. If I had set out in 2007 to design a language for distributed actors, I doubt I would have succeeded; what I got instead is a model shaped by the problems it had to solve.
+
+## Messages matter more than objects
+
+Picos are actors. [Carl Hewitt](https://en.wikipedia.org/wiki/Carl_Hewitt) introduced the actor model in 1973: an actor has private state, and in response to a message it can send messages to actors it knows, create new actors, and decide how it will handle the next message. Actors share nothing. One actor can't see or touch another's state; it can only send a message and see what happens. I traced the line from closures through objects and actors to picos in [Closures, Objects, Actors, and Picos](https://www.windley.com/archives/2026/10/closures_objects_actors_and_picos.shtml), so I won't repeat it here. The point is what that lineage means for how you think.
+
+[Alan Kay](https://en.wikipedia.org/wiki/Alan_Kay), who led the team that built Smalltalk, has said many times that he regrets the word object, because it got people to focus on ["the lesser idea."](https://lists.squeakfoundation.org/pipermail/squeak-dev/1999-May/005143.html) The big idea was messaging. Kay had studied molecular biology, and he imagined a program as a collection of protected cells, each with its own membrane, that interact only through messages and could each be as capable as the whole computer. That isn't what most of us learned as object-oriented programming. Java and JavaScript objects are data structures with procedures attached, called synchronously, living inside one process. If you imagine what Kay wanted objects to be, you end up somewhere very close to actors.
+
+Picos take that seriously. A pico isn't a row in a table or an instance in a heap; it's a cell. It has a membrane, and the only way across that membrane is an event or a query sent on a channel the pico gave you. When you design a pico system, you're designing conversations between cells. Ask what each pico knows, what it tells others, and what it needs to hear, rather than what tables you need.
+
+Picos aren't the only actor system, and they aren't the right choice for every problem. Erlang and Akka are mature, fast, and have been used to build systems far larger than anything running on a pico engine today. Where picos differ is in what they assume an actor is for, and that comes from the problems picos grew up on. A process that does a job can crash and restart and nobody minds. An entity that represents my truck has to remember its maintenance history, has to be reachable by my mechanic, and has to belong to me. Picos are actors built to be first-class citizens of the internet.
+
+## Living inside the system
+
+Smalltalk gave picos a second idea: the image. A Smalltalk system is alive. Every object in it can be opened, inspected, and sent messages, and a developer works by moving around inside the running system rather than editing files, compiling, and restarting. When [Jon Udell](https://jonudell.net) and [r0ml](https://github.com/r0ml) pointed out that Postgres could work like a Smalltalk image, I was struck by how much programming picos already felt that way, and I wrote about it in [Persistence, Programming, and Picos](https://www.windley.com/archives/2021/02/persistence_programming_and_picos.shtml).
+
+Persistence is what makes the image possible. Picos have persistent identity, persistent state, and persistent availability. A pico exists from the moment it's created until someone deletes it; its state lives inside it, available to its rules and to nothing else; and it's always ready for the next event. Restarting the engine doesn't change which picos exist or what they know. Those three properties aren't conveniences bolted onto an actor system. They change what programming feels like.
+
+The biggest change is that the database goes away. Most applications keep their state in a database and their behavior in a service, and developers spend a surprising amount of time translating between the two. In a pico, the state for an entity lives with the entity, next to the rules that use it. When a rule needs the last reading from a sensor, it reads an entity variable in the sensor's pico, because that's where the sensor's memory is. There's no schema to design up front and no connection pool to configure.
+
+The second change is that the running system becomes visible. Programs, configuration files, and queries are static artifacts that create dynamic structures when they run, and good programmers carry a picture of those structures in their heads. The pico engine's developer UI shows that structure directly: the parent-child tree, the relationships between picos, the channels each one has, and the state each ruleset holds. You can raise an event on a running pico and watch what changes. The [1.8 release](https://www.windley.com/archives/2026/10/pico_engine_18_is_for_builders.shtml) pushes further in that direction, toward an inspector where every reference to another pico is a link you can follow.
+
+<a href="/developing/_media/pico_mesh.png"><img src="/developing/_media/pico_mesh.png" alt="The developer UI showing the picos in my sensor network and their relationships" width="70%"></a>
+
+The developer UI showing the picos in my sensor network and their relationships. Click the figure to enlarge it.
+
+I know the objection. Images and stored procedures earned a bad reputation, because systems that lived only inside a running image were hard to version, hard to share, and hard to reproduce. Picos avoid the worst of that. Rulesets are source files loaded from URLs, so they live in git and get edited in whatever editor you like. Everything the UI does is available through an API, so a pico system can be built programmatically and rebuilt from nothing. The image is where the system lives, not where the code hides.
+
+## One entity, one pico
+
+The first habit to learn is to start with the nouns. Before you think about services, endpoints, or data, find the things in your problem that have identity and a lifetime: a person, a vehicle, a sensor, a course section, a household, an organization. Each of those gets a pico. The question to ask isn't "what service handles this?" but "who is this about?"
+
+The things don't have to be smart. In 2013 I wrote about [potholes and picos](https://www.windley.com/archives/2013/04/pot_holes_and_picos.shtml). A pothole has no processor and no network connection, but it has a location, a history, and people who care about it: the driver who reported it, the city engineer who wants to see how it relates to the water lines underneath, and the crew that will fill it. Give the pothole a pico and it can remember its history, keep track of who reported it, and present a different view to each party it has a relationship with. Most things in the world will never be instrumented. They can still be on the internet.
+
+The sensors in [my sensor network](https://www.windley.com/archives/2026/09/moving_my_sensor_network_onto_manifold.shtml) show the other case. They're tiny, battery-powered devices that wake up, send a few bytes over LoRaWAN, and go back to sleep. Each one has a pico that acts as its digital twin, doing the things the sensor is too low-powered (literally) to do: decoding payloads, keeping history, checking thresholds, and sending notifications. The sensor is the body; the pico is the memory and the judgment.
+
+New developers usually worry that this means too many picos. It doesn't. Picos are cheap, and because they share nothing, they run concurrently without locks. When Bruce Conrad prototyped course registration at BYU, each course section was its own pico, and replaying a semester's registration events into thousands of section picos ran fine on a laptop. One pico holding a map of every section would have been a bottleneck and a single point of failure; many small picos split the problem along the lines the problem already has. A pico with a map of everything is usually a sign that some picos are missing.
+
+## Events say what happened
+
+Picos talk in two ways: events and queries. A query asks a pico for a value by calling a function the pico has chosen to share, and it has no side effects. An event tells a pico that something happened, and events are the only way a pico's state changes. That split is deliberate, and it's why the [event-query API](https://www.windley.com/archives/2013/12/pico_apis_events_and_queries.shtml) isn't REST. A pico's API isn't a fixed set of resources. It's whatever its installed rulesets listen for and share, and it changes as rulesets come and go. Sky is the current version of that API on this engine. See the [Event Exchange Protocol](/exp/).
+
+The most important habit in pico programming is naming events as facts, not commands. An event says something happened: `sensor:new_readings`, `vehicle:trip_completed`, `community:thing_created`. A command says what someone wants done: `update_sensor`, `send_alert`, `process_trip`. The difference looks cosmetic, but it [changes the coupling](https://www.windley.com/archives/2011/02/eventbased_systems_and_selfdetermination.shtml). A command assumes the sender knows who will act and what they'll do. A fact assumes neither; the sender reports what it saw, and any rule that cares can respond. It works the way a cell releases a signal without knowing which other cells carry the receptor for it.
+
+That leads to a principle I keep coming back to: rules have functionality; events do not. Whether anything happens when an event arrives depends on which rules are installed, what their event expressions select, what conditions they check, and what state the pico is in. The same event can do nothing in one pico and set off a cascade in another. This matters for anyone, human or agent, trying to understand a pico from the outside. If you want to know what a pico does, read its rules; its event names only tell you what it can hear.
+
+A small example from the sensor network makes this concrete. A router ruleset decodes the sensor's payload and raises an event saying new readings arrived. It doesn't know or care what happens next:
+
+```krl
+rule decode {
+  select when lorawan uplink
+  pre {
+    readings = decode(event:attr("payload"))
+  }
+  always {
+    raise sensor event "new_readings" attributes readings
+  }
+}
+```
+
+A thresholds ruleset, written separately and installed later, listens for that event and decides whether the pump house is getting too cold:
+
+```krl
+rule check_low_temperature {
+  select when sensor new_readings
+  pre {
+    temperature = event:attr("temperature").as("Number")
+    min = ent:thresholds{"min_temperature"} || 35
+  }
+  if temperature < min then noop()
+  fired {
+    raise sensor event "threshold_violation" attributes event:attrs
+  }
+}
+```
+
+Neither rule knows about the other. The router doesn't call the thresholds code, and the thresholds code doesn't care where the readings came from. A history ruleset, a plotting ruleset, or a ruleset that feeds Home Assistant can listen for the same event without changing either one. Naming facts buys you loose coupling.
+
+## Let functionality accrete
+
+Every pico has an internal event bus. When you install a ruleset, its rules start listening for the events they select on, and when you remove it, they stop. Nothing else has to change. Pico functionality accretes: you add capabilities to a pico by installing rulesets, layer on layer, rather than by editing a central dispatcher or redeploying a service. Each rule is, in effect, a tiny microservice for one entity. The [event loop](/developing/event-loop) is what one pico does with an event once it arrives.
+
+Accretion has costs as well as benefits, and good pico programmers design for both. Rules from different rulesets may respond to the same event in an order you don't control, so each rule should do its job without depending on what another rule did first. Event expressions can help sort that out. Events can arrive more than once, so rules should be idempotent wherever possible; running them twice should leave the pico in the same state as running them once. When an action isn't naturally idempotent, a [guard rule](https://www.windley.com/archives/2014/07/idempotent_services_and_guard_rules.shtml) can check state first and decide whether to proceed. These aren't advanced techniques. They're the price of composing behavior from independent parts, and paying it is what lets a pico pick up new skills safely over a long life.
+
+That long life is the other reason accretion matters. A vehicle's pico may outlive several owners, several apps, and several versions of every ruleset installed in it. Rulesets that migrate their own state when they're updated, and [rules that repair inconsistent state](https://www.windley.com/archives/2016/04/reactive_programming_patterns_examples_from_fuse.shtml) when they find it, let a pico system change incrementally while it runs. You don't redeploy a pico system so much as tend it.
+
+A garden is a better picture of this than a building. Nobody redeploys a garden; you plant something new where there's room, graft a new variety onto rootstock that's already established, prune what has grown wrong, and amend the soil when something isn't thriving. Adding a pico is planting, installing a ruleset on an existing pico is grafting, and migration and repair rules are pruning and tending the soil. The garden keeps living between your visits, and every change you make is to something already alive. Most software is built like a house and torn down when it no longer fits. Pico systems grow and adapt.
+
+## Asynchrony is the normal case
+
+Picos don't wait. When one pico sends an event to another, it doesn't block for an answer; it goes on handling its own events, and any response arrives later as another event. This is the part of pico programming that trips up developers most, because most of us learned to write code where a call returns a value and the next line can use it.
+
+The pico way is to make the conversation explicit. If a rule needs another pico to do something and wants to know when it's done, it sends the request along with a callback channel and a correlation id (`rcn`), stashes the context it will need under that id, and finishes the work in a separate rule that selects on the callback. [Manifold](https://github.com/Picolab/manifold-api) uses this pattern everywhere: an app asks Manifold to create a thing pico, passes its own callback channel and an `rcn`, and completes its setup when the `thing_created` event comes back. The tempting alternative is to schedule an event a few seconds out and hope the work is done by then. Hope isn't a coordination mechanism.
+
+Errors are events too. A rule that fails can't throw an exception up a call stack, because there is no call stack between picos. Instead, rules raise error events that other rules can handle, retry, or report to the owner. Once you stop expecting answers on the next line, asynchrony stops feeling like a burden and starts looking like the way the world already works. My sensor doesn't wait for me to read its temperature, and when I drop my truck off at the shop, I don't stand at the counter until it's fixed; I leave a phone number, they give me a work order, and they call when it's ready.
+
+## Rights are relationships
+
+Every pico except a root pico has a parent. The parent-child tree is how picos are created, initialized, and administered; control of a root pico implies control of everything beneath it. But the tree isn't the application. Applications run on the graph of relationships between picos, and that graph is heterarchical: it crosses the tree, crosses meshes, and crosses engines. How to form one is in [Relationships](/wrangler/relationships).
+
+We used to call these connections subscriptions, but the word was confusing. Developers heard RSS feeds, SaaS billing, or push notifications and built accordingly. What picos actually form is a relationship, and that is what we call them: pairwise, bidirectional, introduced by someone who already knows both sides, governed by policy, and long-lived. The name matches what I described in [Relationships in the Self-Sovereign Internet of Things](https://www.windley.com/archives/2020/12/relationships_in_the_self-sovereign_internet_of_things.shtml), where Alice's truck has relationships with its co-owners, a borrower, an insurer, and the DMV, each with its own rights.
+
+The habit to learn is that rights belong to relationships, not to attributes. In a typical application, ownership is a column: the vehicle row has an owner id. In Fuse, ownership was a relationship between an owner pico and a fleet pico, so a fleet could have two owners simply by having two relationships, and a new owner could be added through an introduction from an existing one. Lending the truck to a friend is another relationship with fewer rights; revoking it means ending that relationship. This matches how we already think about these things in the physical world, where my neighbor's permission to borrow my truck is something between the two of us, not a field in someone's registry.
+
+Channels make this concrete. A pico has as many channels as it needs, and each channel has a policy that says which events and queries are allowed to traverse it. Channel policies are the pico's receptors; like a cell membrane, a channel admits the signals it was built to recognize and ignores everything else. A channel identifier works like a capability: holding one lets you do what its policy allows and nothing more. A separate channel for each relationship or purpose means a webhook can raise only the one event it needs, a partner can't correlate your activity across relationships, and revoking one party's access doesn't disturb anyone else. If you find yourself checking a caller's identity inside a rule to decide what they're allowed to do, ask whether that decision belongs in a channel policy instead.
+
+Relationships also depend on identity. A channel policy says what a caller may do, but when two picos on different engines form a relationship, each needs to know who is on the other end, and picos answer that question in three ways. A person unlocks their root pico with a [passkey](https://www.windley.com/archives/2026/07/identity_for_the_pico_engine.shtml#no-usernames-no-passwords), so the root pico is that person's actor on the mesh. Picos identify themselves to each other with [DIDs](https://www.windley.com/archives/2026/08/pico-to-pico_identity_arrives.shtml) (a `did:webvh` for each pico and a peer DID for each relationship), so strangers on different engines can establish trust by resolving each other's identifiers, with no central identity provider and no federation agreement. Outside software, like [Home Assistant](https://www.windley.com/archives/2026/08/using_home_assistant_with_manifold.shtml), reaches a mesh with [OAuth tokens](https://www.windley.com/archives/2026/07/identity_for_the_pico_engine.shtml#whole-mesh-apps-authorization-code) scoped to particular channels, so it gets access without becoming the pico. The habit to take from all this is that identity, like rights, lives in each pico and each relationship rather than in a directory someone else runs.
+
+## Keep the bottom small
+
+The pico stack is layered, and the layering is a design rule. The engine provides primitives: picos, channels, policy, persistence, and identity. [Wrangler](https://github.com/Picolab/pico-engine/blob/master/packages/pico-engine/krl/io.picolabs.wrangler.krl), the pico operating system, wraps those primitives in KRL so rulesets can create children, manage channels, and form relationships. Manifold is a framework that supplies a vocabulary for meshes of picos (owners, things, communities, and registries), and applications like the sensor network sit on top of Manifold.
+
+The rule is that each layer stays ignorant of the ones above it. If a change to the engine or Wrangler needs the word "owner" or "thing," it belongs in Manifold. If a change to Manifold needs the word "sensor," it belongs in the sensor network. This takes discipline, because it's always easier to add a special case wherever you happen to be working. But every domain word that leaks downward makes the lower layers a little less general, and generality is the point. Picos can model a person, a truck, a beehive, or a pothole only because the engine doesn't know what any of those are.
+
+The same restraint applies when the engine itself grows. When I need a new capability, my first question is whether it can be a ruleset rather than an engine change, and most of the time it can. Engine changes are commitments for everyone who runs a pico engine. Rulesets are choices individual picos make.
+
+## Picos should be able to leave
+
+Everything so far is about building good software. This part is about why I've kept at it for twenty years. Most of the internet is organized around services: you have an account with each company, your data lives in their systems, and your identity is whatever they say it is. Johannes Ernst described this in 2013 as the difference between [service-oriented and subject-oriented](https://upon2020.com/blog/2013/03/how-personal-clouds-are-different-subject-oriented-not-service-oriented/) clouds, and I've used that mental model ever since. In 2014 I called the result for connected devices [the CompuServe of Things](https://www.windley.com/archives/2014/04/the_compuserve_of_things.shtml): a world of silos where your thermostat works only as long as its manufacturer's cloud does.
+
+Picos are subject-oriented. Each pico represents something (a person, a truck, a sensor, a pothole), but what a pico represents and who owns it are different questions. Ownership follows the tree: a pico belongs to whoever controls the root pico of the mesh it lives in, not to the vendor whose rulesets it runs or the company whose engine hosts it. My truck's pico represents the truck, but it lives in my mesh, under the root pico I unlock with my passkey, so it's mine. When I sell the truck, its pico can move to the buyer's mesh, history and all, and become theirs.
+
+That ownership is real only if the pico can leave. Most people will never run a server, so their picos will live on someone else's engine, whether that's a community server, a cloud host, or a Raspberry Pi a family member keeps running. Freedom online means being able to move your picos from one host to another, taking their state, their rulesets, and their relationships with them, without asking anyone's permission.
+
+That's why identity has been the focus of so much recent engine work. A pico's `did:webvh` identifier survives a move, and because its relationships are anchored in peer DIDs rather than in the host's addresses, they go with it. I've written about why [identity enables autonomy](https://www.windley.com/archives/2026/10/identity_enables_autonomy.shtml) and about [moving picos from mesh to mesh](https://www.windley.com/archives/2026/10/moving_picos_from_mesh_to_mesh.shtml), so I'll leave the details there. The mindset point is simpler: when you design a pico system, assume your picos will move. Don't store things that only make sense on one engine, don't hardcode another pico's location when you could hold a relationship to it, and don't build anything that only works if the host never changes.
+
+## Picos and agents
+
+Picos are actors, not agents, and I try to be careful about the distinction. But much of the current interest in AI agents is about things picos already provide. Something that acts for a person needs a durable identity, memory that belongs to its owner, a way to hear about events in the world, and limits on what it can do. A pico has all four. Its identity persists, its state is owned and isolated, its interface is events, and its channel policies bound what any caller, including a language model, can do.
+
+The pattern I've been working toward is that the pico is the memory and the model is the reasoner. As I wrote in [AI Integration in Picos Starts with Events](https://www.windley.com/archives/2026/06/ai_integration_in_picos_starts_with_events.shtml), the integration starts with events: a pico raises an event, a model reasons about it, and the result comes back as another event that rules check before anything happens. The model proposes; the pico disposes. The engine's MCP server presents a pico's events and queries as tools, limited to the rulesets actually installed and the policy on the channel in use. A model can do only what the owner's picos allow. Connecting a remote client is [AI tools over MCP](/developing/mcp-ai-tools).
+
+Coding agents are the other half of this. More and more pico code will be written with an agent's help, so the habits I described at the start matter as much for agents as for people. The repos now carry `CLAUDE.md` and `AGENTS.md` files that spell out the layering rule and the KRL conventions, and the schema work lets every ruleset describe itself. Conventions only go so far, though. An agent that understands why picos are shaped the way they are will write better KRL than one that has only memorized the syntax.
+
+## Signs you're fighting the model
+
+When a pico application feels harder than it should, some familiar habit has usually crept back in. These are the ones I see most often:
+
+- One pico with a map of everything. If a pico holds a collection of entities that each have their own identity and history, those entities probably need their own pico.
+- Events named like functions. `do_report` and `update_status` are commands. Fine names for rules, but not great names for events. Name the fact that happened and let rules decide what to do about it.
+- Polling with queries. If you're asking a pico over and over whether something changed, have the pico raise an event when it does instead.
+- Scheduling and hoping. A scheduled event that assumes other work has finished is a race. Use a callback with a correlation id.
+- Permissions as attributes. An owner field or a role check inside a rule usually wants to be a relationship and a channel policy.
+- Reaching for a database. State about an entity belongs in that entity's pico. External stores are for data that belongs to someone else.
+- Domain words in lower layers. If the engine or Wrangler needs to know what a sensor is, the change is in the wrong place.
+- Assuming the host never changes. Hardcoded URLs and engine-specific identifiers break the day a pico moves.
+
+None of these will stop a program from running. They make it harder to change, harder to compose with other rulesets, and harder to move. Most of them come from the same place: treating a pico as a container for code rather than as the representative of something in the world.
+
+## What it adds up to
+
+A pico is a small, always-on computer that stands in for one thing in the world, remembers what has happened to it, listens for what happens next, and holds relationships with the other things it cares about. Programming picos well means modeling the world as it is: entities with identity and history, telling each other what happened, with rights that live in their relationships and a home they're free to leave. Get the model right and the KRL follows.
+
+The habits on this page add up to something more than technique. Building with picos means respecting boundaries; a pico's state is its own, and you ask rather than reach in. It means saying what you know and leaving others free to act on it, rather than assuming you know who's listening or what they should do. It means patience with a system that answers in its own time and grows by accretion rather than by replacement. And it means restraint: keeping the bottom layers small, giving each part one job, and letting the whole emerge from parts that don't need to know about each other.
+
+Underneath all of that is a question about who software is for. Every pico represents something, and that something belongs to someone: a person, a family, a small organization, a community. A pico that holds its owner's data, acts on its owner's behalf, keeps relationships on its owner's terms, and can pack up and move when its owner wants is software that serves the people it touches rather than administering or intermediating them. That's the internet I imagined when I picked the name: trillions of picos, each carrying out its own mission, connected by relationships rather than by accounts in someone else's system. That's an ecosystem, not an architecture, which is why building with picos calls for a gardener's mindset more than an architect's.
+
+None of this changes because machines now write much of the code. The model still decides what the builder sees, whether the builder is a student writing a first ruleset or an agent generating a hundred of them. We can keep building systems where people and their things are records in someone else's database, or we can build systems where they have a place of their own online. Picos are my bet on the second, and the way of the pico is simply what that bet looks like when you sit down to build.
+
+## Notes
+
+The Scheme course used [*Essentials of Programming Languages*](http://www.amazon.com/exec/obidos/ASIN/0262062798/technometria-20) by Friedman and Wand, which taught models by having students build the operational semantics for them in Scheme.
+
+
+---
+
+# Developing: Quickstart
+
+# Quickstart
+
+Install the pico engine, run it, and make a pico say hello. It takes about ten minutes and it's the starting point for every other lesson.
+
+## Objectives
+
+When you finish you will have:
+
+- installed and started the pico engine
+- registered a passkey and met your root pico
+- written, installed, and run a first ruleset, `io.picolabs.hello_world`
+- changed the ruleset and reloaded it with **Flush**
+
+You need [Node.js](https://nodejs.org/) 20 or later and a text editor. You don't need to know KRL yet: this page only asks you to copy a short ruleset and read it.
+
+## Install and start the engine
+
+```sh
+npm install -g pico-engine
+pico-engine
+```
+
+The engine listens on port 3000 and keeps its data in `~/.pico-engine`. Leave the terminal open: the engine runs until you stop it with Control-C. Starting it again later picks up where it left off, because picos persist.
+
+This is one of four ways to run the engine. [Running the Pico Engine](/developing/running) covers the others (Docker, the published image, and from source) and the settings: data directory, port, and public URL. You won't need them for the lessons, except if you open the engine from a different host name than `localhost`: passkeys are tied to the address in the browser.
+
+## Open the developer UI
+
+Browse to <http://localhost:3000>.
+
+The first visit has no users yet, so the page asks you to **register a passkey**. A passkey is a login credential kept by your browser, your operating system, or a password manager, such as Touch ID, Windows Hello, or 1Password. Follow the prompt your browser shows. The engine never stores a password.
+
+Registering creates your **root pico**. On later visits you sign in with the same passkey. If you delete `~/.pico-engine`, you get a fresh engine with no picos and no passkeys, and you register again.
+
+<img src="/developing/_media/19791878-root-pico.png" alt="The developer UI showing the root pico as a box" width="50%">
+
+*The screenshots on this page come from an earlier release. Yours will look a little different, but the layout and the steps are the same.*
+
+The page shows your root pico as a box. Click it to open its tabs:
+
+| Tab | What it's for |
+|-----|---------------|
+| **About** | The pico's id, its parent and children, and its name |
+| **Rulesets** | Install a ruleset on this pico, flush one after you change it |
+| **Channels** | See, create, and edit the pico's channels and their policies |
+| **Logging** | A trace of everything the pico has done, newest first |
+| **Testing** | Send events and queries to the pico from forms |
+| **Relationships** | Relationships with other picos (a later lesson) |
+| **Try It!** | Demos you can run in a new child pico (root pico only, by default) |
+
+<img src="/developing/_media/19791878-root-pico-about.png" alt="The root pico's About tab, with its id, name, and a form to add a child pico" width="50%">
+
+Every pico also gets its own box with a small form to **Add** a child pico, with a name and a color. The lessons use a child pico so your root pico stays clean: type a name such as `hello`, click **Add**, and open the new pico.
+
+## The hello_world ruleset
+
+A **ruleset** is the program a pico runs. It's written in KRL and has a unique ruleset id (the **rid**). Save this as `hello_world.krl`:
+
+```krl
+ruleset io.picolabs.hello_world {
+  meta {
+    name "Hello World"
+    description <<
+A first ruleset for the Quickstart
+>>
+    author "Phil Windley"
+    shares hello
+  }
+  global {
+    /**
+     * Greet someone.
+     * @param name String "who to greet"
+     * @returns String
+     */
+    hello = function(name = "world") {
+      "Hello " + name
+    }
+  }
+  /**
+   * Answer with a greeting, as a say directive.
+   * @attr name String optional "who to greet"
+   * @example "Ada" { "name": "Ada" }
+   */
+  rule hello_world {
+    select when echo hello
+    pre {
+      my_name = event:attr("name").defaultsTo("world").uc()
+    }
+    send_directive("say", {"something": "Hello " + my_name})
+  }
+}
+```
+
+It has three parts:
+
+- **`meta`** names the ruleset and lists what it `shares`. Names in `shares` are functions other parties can call as queries. The `description` uses KRL's `<< … >>` quotes, which span lines.
+- **`global`** holds definitions every rule can use. `hello` is a function with a default for its parameter.
+- **`rule hello_world`** says when to run and what to do. `select when echo hello` means "run for events with domain `echo` and type `hello`". The `pre` block declares `my_name` from the event's `name` attribute: `event:attr("name")` is `null` if the attribute is missing, `defaultsTo("world")` fills it in, and `uc()` upper-cases it. Then `send_directive` adds a directive named `say` to the response. A directive is how a rule answers whoever sent the event.
+
+`pre` declares names. It doesn't assign: you can't declare the same name twice in one rule.
+
+The `/** … */` comments are doc comments. The compiler turns the `@attr`, `@param`, and `@example` tags into the schema that the **Testing** tab uses to build its forms. They don't change what the ruleset does.
+
+## Install it
+
+You can install from a file on your machine, or from a URL.
+
+1. Open the child pico and click its **Rulesets** tab.
+2. Scroll to **Install Ruleset by URL**.
+3. Either enter a URL, or click **Browse…** and pick `hello_world.krl`. Browse reads the file in your browser and stages a temporary `file://` URL on the engine host. This is for local development. You can also type the URL yourself: `file:///Users/you/lessons/hello_world.krl` (the engine must run on the same machine as the file).
+   If the ruleset is on GitHub, use the **raw** URL, such as `https://raw.githubusercontent.com/<owner>/<repo>/<branch>/hello_world.krl`, not the page that shows the file.
+4. Leave **Config** as it is and click **Install**.
+
+<img src="/developing/_media/19791878-root-pico-rulesets.png" alt="The Rulesets tab with the install form filled in with a file URL" width="50%">
+
+<img src="/developing/_media/19791878-root-pico-rulesets2.png" alt="The Rulesets tab listing installed rulesets, including io.picolabs.hello_world" width="50%">
+
+`io.picolabs.hello_world` now appears in the list of installed rulesets. More on URLs and hosting rulesets: [Tips](/developing/tips).
+
+## Try it
+
+Open the pico's **Testing** tab. Pick the pico's channel in the **ECI** menu and `io.picolabs.hello_world` in the **Ruleset** menu. The tab lists what the ruleset offers: the `echo:hello` event with an optional `name` attribute, and the `hello` query. The `Ada` preset comes from the rule's `@example` comment.
+
+- Send `echo:hello` with `name` set to `Ada`. The result includes a `say` directive: `{"something": "Hello ADA"}`.
+- Run the `hello` query with `name` set to `Ada`. The result is `"Hello Ada"`.
+- Send `echo:hello` with no `name`. You get `Hello WORLD`.
+
+The same operations work from outside the developer UI, over HTTP, once the pico has a channel for the purpose. The next lesson creates one. The [Echo demo](/cookbook/echo/) is a close relative of this ruleset, with a page that sends the events for you. Run it from the **Try It!** tab, or follow its [instructions](/cookbook/echo/instructions).
+
+## Change it and flush
+
+The engine compiles a ruleset once and remembers it. When you change the source, tell the engine to look again:
+
+1. Edit `hello_world.krl`. Change `"Hello "` in the rule to `"Howdy "`.
+2. On the child's **Rulesets** tab, find `io.picolabs.hello_world` in the list and click **flush**. The engine fetches the URL again and recompiles.
+3. In **Testing**, send `echo:hello` again. The greeting now says `Howdy`.
+
+<img src="/developing/_media/19791878-root-pico-rulesets3.png" alt="The Rulesets tab with hello_world installed, showing flush and uninstall buttons, the URL, and the ruleset's hash" width="50%">
+
+A flush updates every pico that has the ruleset installed. It rereads the ruleset's URL. If you installed with **Browse…**, that URL is the engine's staged copy, not your file, so flush won't see your edit: browse for the changed file again, or install from a `file://` URL you typed, which flush rereads. [Tips](/developing/tips) covers flushing, and how to check KRL from the command line with `krl-check` before you install it.
+
+## Troubleshooting
+
+- **The Install button does nothing, or shows an error.** The URL didn't load, or the KRL didn't compile. Check the path, and for GitHub use the raw URL.
+- **The ruleset never seems to run.** Open the **Logging** tab and look for the event. If it's there and no rule was selected, check the domain and type. A stray character after the `meta { }` block can stop a ruleset from registering at all, so check it really shows in the installed list.
+- **`Not allowed by channel policy`.** The channel you used doesn't permit that event or query. The Testing tab's ECI menu lists the pico's channels. Try another, or see [Managing channels](/wrangler/channels).
+
+## Next steps
+
+- [Events and Queries](/lessons/events-and-queries): give the pico a channel of its own, and call it with `curl`.
+- [Pico State](/lessons/pico-state): make the pico remember things.
+- [Persistent Compute Objects](/pico-overview): what picos are, and why.
+- [Cookbook](/cookbook/): worked examples. The **Try It!** tab runs them for you.
+
+---
+
+<small>Ported from the [Pico Labs wiki](https://picolabs.atlassian.net/wiki/spaces/docs/pages/19791878/Pico+Engine+Quickstart), and updated for this engine.</small>
+
+
+---
+
+# Developing: Running the Pico Engine
+
+# Running the Pico Engine
+
+There are four ways to run the pico engine. They all run the same engine and keep picos the same way, so you can start with one and move to another later.
+
+| Way | Use it when | You need |
+|-----|-------------|----------|
+| [1. Install with npm](#_1-install-with-npm) | You're learning, writing KRL, or running an engine on your own machine | Node.js 20 or later |
+| [2. Docker on your machine](#_2-docker-on-your-machine) | You want the engine in a container, several engines side by side, or to try a checkout before you deploy it | Docker and a pico-engine checkout |
+| [3. The published image](#_3-the-published-image) | You're deploying a release to a server or to AWS (ECS and Fargate) | Docker, or an AWS account |
+| [4. From source](#_4-from-source) | You're changing the engine itself, or need a fix that isn't released yet | Node.js 20 or 22, git |
+
+The rest of the page applies to all four: the [data directory](#the-data-directory), [more than one engine](#more-than-one-engine), [the base URL and HTTPS](#the-base-url-and-https), [stopping and recovering](#stopping-and-recovering), and [connecting the dev MCP](#connecting-the-dev-mcp). The [operator guide](/pico-engine) is the reference for every configuration setting.
+
+## Three things every engine has
+
+- **A data directory**, `PICO_ENGINE_HOME`, `~/.pico-engine` by default. It holds the picos, channels, passkeys, and ruleset cache. It's the engine's state: keep it, and the engine picks up where it left off.
+- **A port**, `PORT`, 3000 by default.
+- **A base URL**, `PICO_ENGINE_BASE_URL`, `http://localhost:3000` by default. It's the address the engine believes it has. Passkeys, DIDs, and links are built from it, so it has to match the address in the browser.
+
+You can set these with environment variables, as on this page, or in a config file (`~/.config/pico-engine/config.json`, or one named with `pico-engine -c`). When both set the same thing, the file wins. See [Config file vs data directory](/pico-engine#config-file-vs-data-directory).
+
+## 1. Install with npm
+
+```sh
+npm install -g pico-engine
+pico-engine
+```
+
+Open <http://localhost:3000>. The first visit registers a passkey and creates your root pico. The engine runs until you stop it with Control-C; starting it again picks up where it left off.
+
+**Why this way.** It's the shortest path to a running engine, and the one the [Quickstart](/developing/quickstart) and the lessons use. The engine runs on your machine, so it can read rulesets from `file://` URLs in your editor's folders, and **Flush** rereads them. The dev MCP (`pico-engine mcp --stdio`) comes with it.
+
+### Update, check the version, and remove
+
+```sh
+npm install -g pico-engine            # install, or update to the latest
+npm install -g pico-engine@<version>  # a specific version
+npm view pico-engine versions         # versions you can install
+pico-engine --version                 # which version is this?
+npm ls -g --depth 0 pico-engine       # what npm has installed
+npm rm -g pico-engine                 # remove the engine (not your picos)
+```
+
+The version also appears at the bottom of the developer UI's root page.
+
+<img src="/developing/_media/31544297-version.png" alt="The developer UI footer: Powered by pico-engine, with the version number" width="50%">
+
+Back up the data directory before you update, and especially before you *downgrade*. An older engine may not read what a newer one wrote.
+
+### If the install fails
+
+The engine stores picos in LevelDB, which is native code. npm downloads a prebuilt copy for most systems. If none matches your operating system and Node.js version, npm compiles it with [node-gyp](https://github.com/nodejs/node-gyp#installation), which needs Python 3 and a C++ compiler (`xcode-select --install` on a Mac, `build-essential` on Ubuntu, "Development Tools" on Amazon Linux). Install those and try again.
+
+Don't run `npm install -g pico-engine` from a folder that contains a folder named `pico-engine`; it can fail in confusing ways.
+
+### Windows
+
+Run the engine in WSL 2 (a Linux environment on Windows). If a browser on Windows can't reach it, the usual cause is the port not being forwarded between Windows and the WSL virtual machine. Also check that the base URL matches the address the browser uses.
+
+## 2. Docker on your machine
+
+A pico-engine checkout has a Docker Compose file that builds an image from that checkout (`Dockerfile.local`: engine, developer UI, and pico-framework) and runs it on port 3001:
+
+```sh
+git clone https://github.com/Picolab/pico-engine.git
+cd pico-engine
+docker compose build
+docker compose up -d       # http://localhost:3001
+docker compose logs -f     # watch the log
+docker compose down        # stop
+```
+
+The data directory is `./docker/pico-image` in the checkout (`/var/pico-image` in the container), so picos survive rebuilds.
+
+For two engines that talk to each other, such as the cross-engine relationship and [pico move](/cookbook/moving_picos/) demos, there's a second Compose file. Each engine gets its own config file from `docker/config/` and its own data directory:
+
+```sh
+docker compose -f docker-compose.cross-engine.yml build
+docker compose -f docker-compose.cross-engine.yml up -d   # http://localhost:3001 and :3002
+```
+
+In that file, `baseUrl` uses `host.docker.internal` so the containers can fetch each other's DID logs, while `webauthn.origin` uses `localhost:3001` and `:3002` because that's what the browser opens.
+
+**Why this way.** The engine is isolated from your machine: no global npm install, and nothing outside the data directory changes. You can run several engines at once, each in its own container. And because the image is built from your checkout, it's how you try an unreleased engine, or your own changes, the way it will run when deployed. Rebuild the image after you change engine code (`docker compose build`).
+
+The trade-off: rulesets on your disk aren't visible inside the container unless you mount them, so host them at an `https://` URL, mount a folder and use a `file://` path inside the container, or use the **Browse…** button on the Rulesets tab.
+
+## 3. The published image
+
+Each release is published to Amazon ECR Public at [`public.ecr.aws/f0m0d1a1/pico-engine`](https://gallery.ecr.aws/f0m0d1a1/pico-engine). `latest` is the current release, and version tags such as `1.10.2` name a specific one. The image is built for **Linux ARM64**. It runs natively on Apple silicon Macs and AWS Graviton; on an Intel or AMD machine use [Docker on your machine](#_2-docker-on-your-machine) to build your own.
+
+```sh
+docker run -p 3001:3000 \
+  -v ~/images/pico-image:/var/pico-image \
+  -e PICO_ENGINE_HOME=/var/pico-image \
+  -e PICO_ENGINE_BASE_URL=http://localhost:3001 \
+  public.ecr.aws/f0m0d1a1/pico-engine:latest
+```
+
+The same with Docker Compose:
+
+```yaml
+services:
+  pico-engine:
+    image: public.ecr.aws/f0m0d1a1/pico-engine:latest
+    ports:
+      - "3001:3000"
+    environment:
+      PICO_ENGINE_HOME: /var/pico-image
+      PICO_ENGINE_BASE_URL: http://localhost:3001
+    volumes:
+      - pico-engine-data:/var/pico-image
+
+volumes:
+  pico-engine-data:
+```
+
+Always mount a volume for the data directory. Without one, the picos live inside the container and disappear with it.
+
+**Why this way.** It's a tested release you don't have to build, and the same image runs on a laptop, on a server, and on AWS. Use it for an engine other people will reach.
+
+### On AWS ECS and Fargate
+
+Fargate tasks have no lasting disk of their own, so put the data directory on **Amazon EFS**. Fargate's managed EBS volumes are deleted when the task stops, so every deploy would start with an empty engine.
+
+Task definition:
+
+| Setting | Value |
+|---------|-------|
+| Image | `public.ecr.aws/f0m0d1a1/pico-engine:<version>` (ARM64, so the task's CPU architecture is `ARM64`) |
+| Container port | `3000` |
+| EFS mount | `containerPath`: `/var/pico-image` |
+| `PICO_ENGINE_HOME` | `/var/pico-image` |
+| `PICO_ENGINE_BASE_URL` | The public **HTTPS** address people use, such as `https://picos.example.com`. Required for passkeys and DIDs |
+| `PICO_ENGINE_LOG_FILE` | `stdout`, so logs go to CloudWatch |
+| `PICO_ENGINE_LOG_MIRROR` | `0`, so the engine doesn't also write `pico-engine.log` on EFS (or `logMirror: false` in a config file) |
+| `stopTimeout` | `120` seconds, so the engine can close its database |
+
+Service:
+
+| Setting | Value | Why |
+|---------|-------|-----|
+| `desiredCount` | `1` | One engine per data directory |
+| `minimumHealthyPercent` | `0` | Stop the old task before starting the new one |
+| `maximumPercent` | `100` | Never two tasks on the same volume during a deploy |
+| `healthCheckGracePeriodSeconds` | `60`–`120` | Give the engine time to start |
+
+Put TLS in front of the task with an ALB, Cloudflare, or another reverse proxy; the engine listens on plain HTTP port 3000.
+
+To deploy a new release, register a new task definition revision that names the new tag. A task definition pinned to an image digest (`@sha256:…`) won't pick up a tag that was pushed again. After the deploy, check the footer of the developer UI for the version.
+
+Checklist:
+
+- [ ] EFS mounted at `/var/pico-image`
+- [ ] `PICO_ENGINE_BASE_URL` is the public HTTPS address
+- [ ] One task per EFS volume
+- [ ] `stopTimeout` of at least 60 seconds, and deploys stop the old task first
+
+## 4. From source
+
+```sh
+git clone https://github.com/Picolab/pico-engine.git
+cd pico-engine
+npm run setup     # not `npm i`: lerna links the packages to each other
+npm run build     # parser, stdlib, core, engine, and the developer UI bundle
+PICO_ENGINE_HOME=~/.pico-engine-dev npm start
+```
+
+`npm start` compiles the engine's TypeScript in watch mode and restarts the engine when the compiled code changes. Changes to the developer UI need `npm run build` at the repo root (or `npm run dev` in `packages/pico-engine-ui` for the Vite dev server). Changes to the parser, compiler, or stdlib need `npm run build` too. Use Node.js 20 or 22; Node 24 breaks the krl-parser tests.
+
+Give a source engine its **own data directory**, as above. Otherwise it uses `~/.pico-engine`, the same one as an engine installed with npm, and the two will compete for it.
+
+**Why this way.** It's the only way to change the engine and see the result at once, and the way to run a fix or feature that's on `master` but not released. To work on the engine's demos while it runs, set `PICO_ENGINE_DEMOS_DIR` to the checkout's `demos/` folder. If you're contributing, see [Contributing](/contributing) and the repo's `CLAUDE.md`.
+
+## The data directory
+
+Everything the engine knows is in `PICO_ENGINE_HOME`:
+
+| Folder or file | What's in it |
+|----------------|--------------|
+| `db/` | Picos, channels, passkeys, identity |
+| `rulesets-db/` | Which URL each ruleset came from (rebuildable) |
+| `rulesets/` | Compiled rulesets (rebuildable) |
+| `pico-engine.log` | The log, unless you log to standard output (see [Reading the engine's log files](/developing/engine-log-files)) |
+| `internal-token` | The token the dev MCP uses to reach this engine |
+
+**Back it up** before you update or downgrade the engine. Stop the engine first, or copy from a stopped container's volume.
+
+**Start over** by stopping the engine and deleting the directory. On your next visit you register a new passkey and get a new root pico:
+
+```sh
+rm -r ~/.pico-engine
+```
+
+> **There is no undo.** Deleting `db/` deletes your picos. Deleting only `rulesets-db/` and `rulesets/` is harmless: they're rebuilt when rulesets are installed again.
+
+**Keep projects apart** by giving each its own data directory. Each one is a complete engine state you can return to:
+
+```sh
+PICO_ENGINE_HOME=~/.game_image pico-engine
+PICO_ENGINE_HOME=~/.iot_image pico-engine
+```
+
+## More than one engine
+
+Several engines can run on one machine at once. Give each its own port, data directory, and matching base URL:
+
+```sh
+PORT=3001 PICO_ENGINE_HOME=~/.pico-engine-a PICO_ENGINE_BASE_URL=http://localhost:3001 pico-engine
+PORT=3002 PICO_ENGINE_HOME=~/.pico-engine-b PICO_ENGINE_BASE_URL=http://localhost:3002 pico-engine
+```
+
+Or give each a config file with its own `home`, `port`, `baseUrl`, and `webauthn.origin`, and start it with `pico-engine -c engine-a.json`. The package includes examples in `config.instances.example/`.
+
+**Never point two running engines at the same data directory**, in any of the four ways. The database allows one writer; two engines on one directory corrupt it or refuse to start. That includes two containers sharing a volume, and an npm engine and a source engine both using `~/.pico-engine`.
+
+## The base URL and HTTPS
+
+The engine reads its base URL once, at startup, and gives it to KRL as `meta:host`. To reach the engine by a machine name or a domain, set it:
+
+```sh
+PICO_ENGINE_BASE_URL=http://my-machine.local:3000 pico-engine
+```
+
+**Passkeys are bound to it.** A passkey only works at the address the engine had when you registered. If you open the engine at a different host name, sign-in fails. In a config file, `webauthn.origin` must match the address in the browser too (see `webauthn` in the [operator guide](/pico-engine#config-json-fields)).
+
+**DIDs embed it.** Each pico's `did:webvh` includes the base URL, so set it before creating picos you'll relate to picos on other engines, and keep it stable.
+
+**The engine doesn't do TLS.** For HTTPS, put a reverse proxy (nginx, Caddy, an AWS load balancer, Cloudflare) in front of the engine's port and set the base URL to the public `https://` address. Requests that come through a proxy are never treated as local, so the developer UI behind a proxy needs a passkey sign-in, and an MCP client needs OAuth (see [AI tools over MCP](/developing/mcp-ai-tools)).
+
+## Stopping and recovering
+
+The engine closes its HTTP server and its databases cleanly on Control-C (SIGINT) and on SIGTERM, which is what `docker stop` and ECS send. Give it time: a container stop timeout of a minute or more.
+
+If the engine was killed without that chance, LevelDB can leave a stale `LOCK` file. The engine removes it at startup and repairs the database if it can. If it still won't start:
+
+1. Make sure nothing else is using the data directory (no other engine, task, or container), then start it again.
+2. As a last resort, delete `db/` and `rulesets-db/` and start fresh. That deletes your picos; back up the directory first.
+
+The engine also refuses to start if its port is in use (`Port N is already in use`), and exits.
+
+## Connecting the dev MCP
+
+`pico-engine mcp --stdio` connects an AI coding assistant on the same machine to an engine. It finds the engine through that engine's data directory, where it reads `internal-token`. Point it at the right one:
+
+| Way | Set `PICO_ENGINE_HOME` (or `PICO_ENGINE_CONFIG`) for the MCP to |
+|-----|----------------------------------------------------------------|
+| npm | The same data directory the engine uses (`~/.pico-engine` by default) |
+| Docker on your machine | The host side of the volume, such as `./docker/pico-image` in the checkout |
+| Published image | The host directory you mounted |
+| From source | The data directory you gave the source engine |
+
+To connect a remote client such as Claude to an engine on a server, use OAuth instead: see [AI tools over MCP](/developing/mcp-ai-tools).
+
+## Where the settings are
+
+Every config field and environment variable, the security settings, and the HTTP paths the engine serves are in the [operator guide](/pico-engine). `pico-engine --help` lists the command-line options.
 
 
 ---
@@ -183,7 +807,7 @@ git init
 
 Create a ruleset file in the repository, for example `io.picolabs.hello_world.krl`. Editors don't need special support, but KRL is close enough to JavaScript that syntax highlighting for JavaScript is a reasonable fallback.
 
-Write `/** … */` doc comments on your rules and shared functions, using the `@attr`, `@param`, and `@example` tags. The compiler turns them into the ruleset's *schema*, which the **Testing** tab uses to build forms. They don't change what the ruleset does. The [Quickstart](/lessons/quickstart) shows an example.
+Write `/** … */` doc comments on your rules and shared functions, using the `@attr`, `@param`, and `@example` tags. The compiler turns them into the ruleset's *schema*, which the **Testing** tab uses to build forms. They don't change what the ruleset does. The [Quickstart](/developing/quickstart) shows an example.
 
 ## Build
 
@@ -360,98 +984,7 @@ Queries are separate. They call a shared function and return its value, and they
 
 # Tips
 
-Practical notes for running the engine and writing KRL. Engine setup is below; technique pages (from the old Patterns and tips / KRL Cookbook) are indexed further down. The [operator guide](/pico-engine) is the full configuration reference.
-
-## Managing your engine
-
-### Install, update, and check the version
-
-```sh
-npm install -g pico-engine      # install, or update to the latest
-npm install -g pico-engine@<version>  # a specific version
-pico-engine                      # run it (port 3000 by default)
-pico-engine --version            # which version is this?
-npm ls -g --depth 0 pico-engine  # what npm has installed
-```
-
-Back up your data directory (`~/.pico-engine` by default) before you update, and especially before you *downgrade*. A different engine version may not read what a newer one wrote.
-
-The version also appears at the bottom of the developer UI's root page.
-
-<img src="/developing/_media/31544297-version.png" alt="The developer UI footer: Powered by pico-engine, with the version number" width="50%">
-
-To remove the engine code (not your picos, which live in the data directory):
-
-```sh
-npm rm -g pico-engine
-```
-
-### Start over
-
-The engine keeps everything in its data directory, `PICO_ENGINE_HOME`, which defaults to `~/.pico-engine`:
-
-| Folder | What's in it |
-|--------|--------------|
-| `db/` | Picos, channels, users, identity |
-| `rulesets-db/` | Which URL each ruleset came from (rebuildable) |
-| `rulesets/` | Compiled rulesets (rebuildable) |
-
-To wipe all picos and begin with a fresh engine, stop the engine and delete the data directory. You then register a new passkey on your next visit, and get a new root pico:
-
-```sh
-rm -r ~/.pico-engine
-```
-
-> **There is no undo.** Deleting `db/` deletes your picos. Deleting only `rulesets-db/` and `rulesets/` is harmless: they're rebuilt when rulesets are installed again. Adjust the path if you set `PICO_ENGINE_HOME` to somewhere else.
-
-### Keep separate projects apart
-
-The data directory is an *image* of the engine's state: all its picos and rulesets. Point `PICO_ENGINE_HOME` at different directories to keep projects separate, and return to where you left off in each:
-
-```sh
-PICO_ENGINE_HOME=~/.game_image pico-engine
-PICO_ENGINE_HOME=~/.iot_image pico-engine
-```
-
-### Run more than one engine
-
-To run several engines on one machine at once, give each its own port, its own data directory, and the matching public URL:
-
-```sh
-PORT=3001 PICO_ENGINE_HOME=~/.pico-engine-1 pico-engine
-```
-
-Never point two running engines at the same data directory. Engines can also be configured with a config file per process (`pico-engine -c file.json`). See [Multiple engines on one host](/pico-engine#multiple-engines-on-one-host).
-
-### The base URL
-
-The engine knows its own address, `http://localhost:3000` by default, and gives it to your KRL as `meta:host` (and uses it to build links). To use another address, such as a machine's name or a public domain, set `PICO_ENGINE_BASE_URL`:
-
-```sh
-PICO_ENGINE_BASE_URL=http://my-machine.local:3000 pico-engine
-```
-
-This is also what passkeys are bound to: the browser's passkey only works at the address the engine thinks it has. If you open the engine from a different host name than the one you registered with, sign-in fails; see `webauthn` in the operator guide.
-
-The engine reads the address once, at startup. TLS isn't terminated by the engine, so for HTTPS put a reverse proxy in front of it and set the base URL to the public HTTPS address.
-
-### Docker
-
-The public image is on Amazon ECR Public: [`public.ecr.aws/f0m0d1a1/pico-engine`](https://gallery.ecr.aws/f0m0d1a1/pico-engine). `latest` is the current release, and version tags such as `1.10.1` name that same release. The image is Linux ARM64. Mount a volume for the data directory and set the same variables you'd set for the command line:
-
-```sh
-docker run -p 3001:3000 \
-  -v ~/images/pico-image:/var/pico-image \
-  -e PICO_ENGINE_HOME=/var/pico-image \
-  -e PICO_ENGINE_BASE_URL=http://localhost:3001 \
-  public.ecr.aws/f0m0d1a1/pico-engine:latest
-```
-
-You can run the image several times with different ports and volumes to get several independent engines. Don't share one volume between running containers. The package README covers Docker Compose and AWS Fargate with EFS.
-
-### Windows
-
-WSL 2 (a Linux environment on Windows) is a good way to run the engine on Windows. If a browser on Windows can't reach an engine running in WSL 2, the usual culprit is bridging the port between Windows and the virtual machine. Also check that the base URL matches the address the browser uses.
+Practical notes for writing KRL on this engine. Technique pages (from the old Patterns and tips / KRL Cookbook) are indexed further down. To install, update, run, or deploy the engine itself, see [Running the Pico Engine](/developing/running).
 
 ## Hosting, flushing, and checking rulesets
 
@@ -2210,8 +2743,8 @@ This document is the **canonical operator reference** for running and configurin
 
 | Location | Role |
 |----------|------|
-| **This file** (`docs/pico-engine.md`) | Authoritative for install, config, security flags, and deployment. Versioned with the engine; bundled into the npm package for the dev MCP server, so it's what agents read. |
-| **README** in the same package | Quick start, CLI overview, OAuth, containers — links here for config details. |
+| **This file** (`docs/pico-engine.md`) | Authoritative for configuration, security flags, and the HTTP surfaces. Installing, running, and deploying the engine are in [Running the Pico Engine](developing/running.md). Versioned with the engine; bundled into the npm package for the dev MCP server, so it's what agents read. |
+| **README** in the same package | npm landing page: quick start and OAuth. Links to these docs for running and configuration. |
 | **`MEMORY.md`** (engine repo) | Maintainer log: rationale, gotchas, env registry — not end-user docs. |
 | **Confluence / wiki** | Optional mirror for Picolab internal use. **Do not treat Confluence as primary:** edit this file in git first, then update Confluence to match (or replace Confluence pages with a short blurb + link to [`docs/pico-engine.md`](https://github.com/Picolab/pico-engine/blob/master/docs/pico-engine.md) on `master` or the release tag). |
 
@@ -2219,14 +2752,11 @@ If Confluence and this guide disagree, **trust the repo at the release you run**
 
 ---
 
-## Quick start
+## Running the engine
 
-```sh
-npm install -g pico-engine
-pico-engine
-```
+[Running the Pico Engine](developing/running.md) covers the four ways to run it (npm, Docker on your machine, the published image on AWS, and from source), plus updating, more than one engine, HTTPS, recovery, and connecting the dev MCP. This guide is the configuration reference.
 
-Open `http://localhost:3000`. First visit registers a passkey and creates the root pico.
+## The config file
 
 Copy the example config and adjust paths:
 
@@ -2270,7 +2800,7 @@ In **`NODE_ENV=test`**, the config file is ignored unless `PICO_ENGINE_CONFIG` i
 
 ## Config JSON fields
 
-Example templates: [`config.example.json`](../../config.example.json), [`config.policy-ceiling.example.json`](../../config.policy-ceiling.example.json), [`config.instances.example/`](../../config.instances.example/).
+Example templates: [`config.example.json`](https://github.com/Picolab/pico-engine/blob/master/packages/pico-engine/config.example.json), [`config.policy-ceiling.example.json`](https://github.com/Picolab/pico-engine/blob/master/packages/pico-engine/config.policy-ceiling.example.json), [`config.instances.example/`](https://github.com/Picolab/pico-engine/tree/master/packages/pico-engine/config.instances.example).
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -2297,7 +2827,7 @@ Legacy top-level `rpID`, `rpName`, `origin` are still accepted if `webauthn` is 
 
 ## Environment variables
 
-These env overrides cover config path, data dir, port, public URL, and a few logging knobs; everything else (WebAuthn, signup, localhost bypass, policy ceiling, …) belongs in the **config file**. Maintainer registry of all env keys: engine repo `MEMORY.md` (Engine environment variables).
+The config file is the preferred place for settings. These environment variables fill in what the file leaves out, which is handy in Docker and CI; the policy ceiling and deny lists are config-file only. `pico-engine --help` lists them too. Maintainer registry of all env keys: engine repo `MEMORY.md` (Engine environment variables).
 
 | Variable | Purpose |
 |----------|---------|
@@ -2305,45 +2835,15 @@ These env overrides cover config path, data dir, port, public URL, and a few log
 | `PICO_ENGINE_HOME` | Data directory |
 | `PORT` | Listen port (if not in file) |
 | `PICO_ENGINE_BASE_URL` | Public URL |
+| `PICO_ENGINE_RP_ID` / `PICO_ENGINE_ORIGIN` | WebAuthn RP ID and origin (config: **`webauthn`**) |
+| `PICO_ENGINE_ALLOW_SELF_SIGNUP` | `true`/`1` allows open registration after bootstrap (config: **`allowSelfSignup`**). Default off |
+| `PICO_ENGINE_ALLOW_LOCALHOST_C` | `true`/`1` lets a direct loopback connection call `/c/*` without a passkey (config: **`allowLocalhostChannelBypass`**). Default off |
+| `PICO_ENGINE_WILDCARD_SKY_REQUIRE_BEARER` | `1` requires a bearer on wildcard `/sky/*` channels (config: **`wildcardSkyRequireBearer`**) |
 | `PICO_ENGINE_LOG_FILE` | Log file path, or `stdout` / `-` / `0` / empty for stdout-only |
 | `PICO_ENGINE_LOG_MIRROR` | When stdout-only: `false` / `0` disables writing `$PICO_ENGINE_HOME/pico-engine.log` (config: **`logMirror`**). The Logging tab does not read that file |
 | `PICO_ENGINE_LOG_RING` | How many recent transactions per pico the Logging tab keeps in memory. Default **200**. A restart clears the ring |
 | `PICO_ENGINE_SHOW_TRYIT_MENU` | `off`, `root_only` (default), or `all`: where the Developer UI shows the **Try It!** tab (config: **`show_tryit_menu`**) |
 | `PICO_ENGINE_DEMOS_DIR` | A directory to serve as `demos/` (at `/krl/demos/`) instead of the copy shipped with the engine, such as the `demos/` folder of a pico-engine checkout you're editing |
-
----
-
-## Multiple engines on one host
-
-Give each process its own config with distinct **`home`**, **`port`**, **`baseUrl`**, and matching **`webauthn.origin`**.
-
-```sh
-pico-engine -c ~/.config/pico-engine/engine-a.json   # terminal 1
-pico-engine -c ~/.config/pico-engine/engine-b.json   # terminal 2
-```
-
-Cursor MCP: separate `mcpServers` entries, each with its own `PICO_ENGINE_CONFIG` pointing at the engine you want.
-
-Docker: mount **one config file per service** and **one data volume per service** — never share a `home` volume between two running tasks.
-
----
-
-## Docker and AWS (summary)
-
-Mesh state lives under `home`:
-
-| Subdir | Purpose |
-|--------|---------|
-| `db/` | Picos, channels, auth, identity |
-| `rulesets-db/` | Cached ruleset metadata (rebuildable) |
-| `rulesets/` | Compiled ruleset JS |
-
-- Public image: [`public.ecr.aws/f0m0d1a1/pico-engine`](https://gallery.ecr.aws/f0m0d1a1/pico-engine). `latest` is the current release. The image is Linux ARM64.
-- One writer per data directory (LevelDB).
-- **Fargate:** mount EFS at e.g. `/var/pico-image`, set `home` accordingly, `baseUrl` to public **HTTPS**, `logToStdout: true` in config. Set **`logMirror: false`** if you do not want the engine writing `pico-engine.log` on EFS (stdout → CloudWatch only).
-- `allowLocalhostChannelBypass` defaults to **false**. Leave it false on public deployments. The dev MCP reads `internal-token` from the engine data directory (on Docker, the host path of the `home` volume).
-
-Detailed checklists: package **README** § Containers / Fargate.
 
 ---
 
@@ -2433,11 +2933,11 @@ Local dev MCP: `pico-engine mcp --stdio` — not exposed on hosted load balancer
 
 | Symptom | Check |
 |---------|--------|
-| Passkey fails | `baseUrl` / `webauthn.origin` match browser URL; HTTPS in production |
+| Passkey fails | `baseUrl` / `webauthn.origin` match browser URL; HTTPS in production. See [The base URL and HTTPS](developing/running.md#the-base-url-and-https) |
 | “Not allowed by channel policy” | Channel event/query policy; ceiling; global deny lists |
 | Install/flush errors in UI | Event-wait returns `events` with `ruleset_install_failed` / `ruleset_flush_failed` and line/col in `errors` |
-| LevelDB LOCK on startup | Unclean shutdown; stop all tasks using the volume; engine may remove stale LOCK |
-| Empty mesh after deploy | Fargate EBS vs EFS — use persistent volume for `home` |
+| LevelDB LOCK on startup | Unclean shutdown. See [Stopping and recovering](developing/running.md#stopping-and-recovering) |
+| Empty mesh after deploy | No persistent volume for `home` (Fargate EBS instead of EFS). See [On AWS ECS and Fargate](developing/running.md#on-aws-ecs-and-fargate) |
 
 Logs: default `$home/pico-engine.log`, or stdout when configured. Engine logs **`txnError`** at error level for ruleset compile failures (includes line/col when available).
 
@@ -2446,7 +2946,8 @@ Logs: default `$home/pico-engine.log`, or stdout when configured. Engine logs **
 ## Related docs
 
 - [Pico overview / philosophy](pico-overview.md) · [Pico views](pico-views.md) · [Bundled rulesets (wrangler, PDS, …)](rulesets/README.md) · [Manifold mesh framework](https://github.com/Picolab/manifold-api/blob/main/docs/llms.txt) · [KRL manual](krl/README.md)
-- Package [README](../../README.md) — OAuth, authentication, full container checklist
+- [Running the Pico Engine](developing/running.md) — npm, Docker, AWS, from source
+- Package [README](https://github.com/Picolab/pico-engine/tree/master/packages/pico-engine#readme) — OAuth, authentication
 - Release [1.8.0 notes](https://github.com/Picolab/pico-engine/blob/master/docs/release/1.8.0.md) — what changed in this line
 
 
@@ -2676,7 +3177,7 @@ Short, hands-on lessons that take you from a fresh install to systems of coopera
 
 ## Before you begin
 
-Start with the [Quickstart](/lessons/quickstart). It installs the engine, registers your passkey, and gets a first ruleset running. You need [Node.js](https://nodejs.org/) 20 or later.
+Start with the [Quickstart](/developing/quickstart) in Developing with Picos. It installs the engine, registers your passkey, and gets a first ruleset running. You need [Node.js](https://nodejs.org/) 20 or later.
 
 ## The lessons
 
@@ -2684,17 +3185,16 @@ Do them in order. Each one assumes what the earlier ones taught.
 
 | # | Lesson | You learn |
 |---|--------|-----------|
-| 1 | [Quickstart](/lessons/quickstart) | Install and run the engine, meet your root pico, install and flush `hello_world` |
-| 2 | [Events and Queries](/lessons/events-and-queries) | Channels and policies, sending events and queries over HTTP, the Testing and Logging tabs, `klog` |
-| 3 | [Pico State](/lessons/pico-state) | Entity variables, `defaultsTo` and `\|\|`, maps with path assignment, `clear` |
-| 4 | [Modules and External APIs](/lessons/modules-and-apis) | `use module`, `provides`, `configure using`, calling web APIs, secrets in install configuration |
-| 5 | [Pico views](/lessons/pico-views) | Giving a pico a web page of its own |
-| 6 | [Pico-Based Systems](/lessons/pico-based-systems) | Children, and systems made of many picos |
-| 7 | [Relationships](/lessons/relationships) | Picos that stay connected over time, and how they talk (called subscriptions in older material) |
-| 8 | [Scatter-Gather](/lessons/scatter-gather) | Asking many picos at once and combining their answers |
-| 9 | [Gossip Lab](/lessons/gossip) | Optional pointer to the BYU CS 462 gossip lab (video only here) |
+| 1 | [Events and Queries](/lessons/events-and-queries) | Channels and policies, sending events and queries over HTTP, the Testing and Logging tabs, `klog` |
+| 2 | [Pico State](/lessons/pico-state) | Entity variables, `defaultsTo` and `\|\|`, maps with path assignment, `clear` |
+| 3 | [Modules and External APIs](/lessons/modules-and-apis) | `use module`, `provides`, `configure using`, calling web APIs, secrets in install configuration |
+| 4 | [Pico views](/lessons/pico-views) | Giving a pico a web page of its own |
+| 5 | [Pico-Based Systems](/lessons/pico-based-systems) | Children, and systems made of many picos |
+| 6 | [Relationships](/lessons/relationships) | Picos that stay connected over time, and how they talk (called subscriptions in older material) |
+| 7 | [Scatter-Gather](/lessons/scatter-gather) | Asking many picos at once and combining their answers |
+| 8 | [Gossip Lab](/lessons/gossip) | Optional pointer to the BYU CS 462 gossip lab (video only here) |
 
-Complete lessons 1 through 7 in order. **Scatter-Gather** is an optional advanced pattern lesson. The **Gossip Lab** page is only a pointer to the course video; the assignment itself isn't in these docs.
+Complete lessons 1 through 6 in order. **Scatter-Gather** is an optional advanced pattern lesson. The **Gossip Lab** page is only a pointer to the course video; the assignment itself isn't in these docs.
 
 > **A note on names.** These lessons say **relationships**. Older lessons, blog posts, and the KRL module that implements them, `io.picolabs.subscription`, say *subscriptions*. They're the same thing; the module name stays for compatibility. See [Relationships](/wrangler/relationships).
 
@@ -2711,7 +3211,7 @@ The [Cookbook](/cookbook/) has demos you can run in a new child pico with one cl
 
 | After | Try |
 |-------|-----|
-| [Quickstart](/lessons/quickstart) and [Events and Queries](/lessons/events-and-queries) | [Echo](/cookbook/echo/): a rule answers an event with a directive, from a page or from `curl` |
+| [Quickstart](/developing/quickstart) and [Events and Queries](/lessons/events-and-queries) | [Echo](/cookbook/echo/): a rule answers an event with a directive, from a page or from `curl` |
 | [Pico State](/lessons/pico-state) | [Score tracker](/cookbook/score_tracker/): a contest pico with a leaderboard kept in entity variables |
 | [Modules and External APIs](/lessons/modules-and-apis) | [Configuration and secrets](/cookbook/secrets/), and [Bootstrap and channels](/cookbook/bootstrap/) |
 | [Pico views](/lessons/pico-views) | [Pico view demos](/cookbook/xmlui/) |
@@ -2733,169 +3233,6 @@ The [Cookbook](/cookbook/) has demos you can run in a new child pico with one cl
 
 ---
 
-# Lesson: Quickstart
-
-# Quickstart
-
-Install the pico engine, run it, and make a pico say hello. It takes about ten minutes and it's the starting point for every other lesson.
-
-## Objectives
-
-When you finish you will have:
-
-- installed and started the pico engine
-- registered a passkey and met your root pico
-- written, installed, and run a first ruleset, `io.picolabs.hello_world`
-- changed the ruleset and reloaded it with **Flush**
-
-You need [Node.js](https://nodejs.org/) 20 or later and a text editor. You don't need to know KRL yet: this lesson only asks you to copy a short ruleset and read it.
-
-## Install and start the engine
-
-```sh
-npm install -g pico-engine
-pico-engine
-```
-
-The engine listens on port 3000 and keeps its data in `~/.pico-engine`. Leave the terminal open: the engine runs until you stop it with Control-C. Starting it again later picks up where it left off, because picos persist.
-
-Port, data directory, public URL, logging, and the other settings are in the [operator guide](/pico-engine). You won't need them for the lessons, except if you open the engine from a different host name than `localhost`: passkeys are tied to the address in the browser (see `webauthn` there).
-
-## Open the developer UI
-
-Browse to <http://localhost:3000>.
-
-The first visit has no users yet, so the page asks you to **register a passkey**. A passkey is a login credential kept by your browser, your operating system, or a password manager, such as Touch ID, Windows Hello, or 1Password. Follow the prompt your browser shows. The engine never stores a password.
-
-Registering creates your **root pico**. On later visits you sign in with the same passkey. If you delete `~/.pico-engine`, you get a fresh engine with no picos and no passkeys, and you register again.
-
-<img src="/lessons/_media/19791878-root-pico.png" alt="The developer UI showing the root pico as a box" width="50%">
-
-*The screenshots in this lesson come from an earlier release. Yours will look a little different, but the layout and the steps are the same.*
-
-The page shows your root pico as a box. Click it to open its tabs:
-
-| Tab | What it's for |
-|-----|---------------|
-| **About** | The pico's id, its parent and children, and its name |
-| **Rulesets** | Install a ruleset on this pico, flush one after you change it |
-| **Channels** | See, create, and edit the pico's channels and their policies |
-| **Logging** | A trace of everything the pico has done, newest first |
-| **Testing** | Send events and queries to the pico from forms |
-| **Relationships** | Relationships with other picos (a later lesson) |
-| **Try It!** | Demos you can run in a new child pico (root pico only, by default) |
-
-<img src="/lessons/_media/19791878-root-pico-about.png" alt="The root pico's About tab, with its id, name, and a form to add a child pico" width="50%">
-
-Every pico also gets its own box with a small form to **Add** a child pico, with a name and a color. The lessons use a child pico so your root pico stays clean: type a name such as `hello`, click **Add**, and open the new pico.
-
-## The hello_world ruleset
-
-A **ruleset** is the program a pico runs. It's written in KRL and has a unique ruleset id (the **rid**). Save this as `hello_world.krl`:
-
-```krl
-ruleset io.picolabs.hello_world {
-  meta {
-    name "Hello World"
-    description <<
-A first ruleset for the Quickstart
->>
-    author "Phil Windley"
-    shares hello
-  }
-  global {
-    /**
-     * Greet someone.
-     * @param name String "who to greet"
-     * @returns String
-     */
-    hello = function(name = "world") {
-      "Hello " + name
-    }
-  }
-  /**
-   * Answer with a greeting, as a say directive.
-   * @attr name String optional "who to greet"
-   * @example "Ada" { "name": "Ada" }
-   */
-  rule hello_world {
-    select when echo hello
-    pre {
-      my_name = event:attr("name").defaultsTo("world").uc()
-    }
-    send_directive("say", {"something": "Hello " + my_name})
-  }
-}
-```
-
-It has three parts:
-
-- **`meta`** names the ruleset and lists what it `shares`. Names in `shares` are functions other parties can call as queries. The `description` uses KRL's `<< … >>` quotes, which span lines.
-- **`global`** holds definitions every rule can use. `hello` is a function with a default for its parameter.
-- **`rule hello_world`** says when to run and what to do. `select when echo hello` means "run for events with domain `echo` and type `hello`". The `pre` block declares `my_name` from the event's `name` attribute: `event:attr("name")` is `null` if the attribute is missing, `defaultsTo("world")` fills it in, and `uc()` upper-cases it. Then `send_directive` adds a directive named `say` to the response. A directive is how a rule answers whoever sent the event.
-
-`pre` declares names. It doesn't assign: you can't declare the same name twice in one rule.
-
-The `/** … */` comments are doc comments. The compiler turns the `@attr`, `@param`, and `@example` tags into the schema that the **Testing** tab uses to build its forms. They don't change what the ruleset does.
-
-## Install it
-
-You can install from a file on your machine, or from a URL.
-
-1. Open the child pico and click its **Rulesets** tab.
-2. Scroll to **Install Ruleset by URL**.
-3. Either enter a URL, or click **Browse…** and pick `hello_world.krl`. Browse reads the file in your browser and stages a temporary `file://` URL on the engine host. This is for local development. You can also type the URL yourself: `file:///Users/you/lessons/hello_world.krl` (the engine must run on the same machine as the file).
-   If the ruleset is on GitHub, use the **raw** URL, such as `https://raw.githubusercontent.com/<owner>/<repo>/<branch>/hello_world.krl`, not the page that shows the file.
-4. Leave **Config** as it is and click **Install**.
-
-<img src="/lessons/_media/19791878-root-pico-rulesets.png" alt="The Rulesets tab with the install form filled in with a file URL" width="50%">
-
-<img src="/lessons/_media/19791878-root-pico-rulesets2.png" alt="The Rulesets tab listing installed rulesets, including io.picolabs.hello_world" width="50%">
-
-`io.picolabs.hello_world` now appears in the list of installed rulesets. More on URLs and hosting rulesets: [Tips](/developing/tips).
-
-## Try it
-
-Open the pico's **Testing** tab. Pick the pico's channel in the **ECI** menu and `io.picolabs.hello_world` in the **Ruleset** menu. The tab lists what the ruleset offers: the `echo:hello` event with an optional `name` attribute, and the `hello` query. The `Ada` preset comes from the rule's `@example` comment.
-
-- Send `echo:hello` with `name` set to `Ada`. The result includes a `say` directive: `{"something": "Hello ADA"}`.
-- Run the `hello` query with `name` set to `Ada`. The result is `"Hello Ada"`.
-- Send `echo:hello` with no `name`. You get `Hello WORLD`.
-
-The same operations work from outside the developer UI, over HTTP, once the pico has a channel for the purpose. The next lesson creates one. The [Echo demo](/cookbook/echo/) is a close relative of this ruleset, with a page that sends the events for you. Run it from the **Try It!** tab, or follow its [instructions](/cookbook/echo/instructions).
-
-## Change it and flush
-
-The engine compiles a ruleset once and remembers it. When you change the source, tell the engine to look again:
-
-1. Edit `hello_world.krl`. Change `"Hello "` in the rule to `"Howdy "`.
-2. On the child's **Rulesets** tab, find `io.picolabs.hello_world` in the list and click **flush**. The engine fetches the URL again and recompiles.
-3. In **Testing**, send `echo:hello` again. The greeting now says `Howdy`.
-
-<img src="/lessons/_media/19791878-root-pico-rulesets3.png" alt="The Rulesets tab with hello_world installed, showing flush and uninstall buttons, the URL, and the ruleset's hash" width="50%">
-
-A flush updates every pico that has the ruleset installed. It rereads the ruleset's URL. If you installed with **Browse…**, that URL is the engine's staged copy, not your file, so flush won't see your edit: browse for the changed file again, or install from a `file://` URL you typed, which flush rereads. [Tips](/developing/tips) covers flushing, and how to check KRL from the command line with `krl-check` before you install it.
-
-## Troubleshooting
-
-- **The Install button does nothing, or shows an error.** The URL didn't load, or the KRL didn't compile. Check the path, and for GitHub use the raw URL.
-- **The ruleset never seems to run.** Open the **Logging** tab and look for the event. If it's there and no rule was selected, check the domain and type. A stray character after the `meta { }` block can stop a ruleset from registering at all, so check it really shows in the installed list.
-- **`Not allowed by channel policy`.** The channel you used doesn't permit that event or query. The Testing tab's ECI menu lists the pico's channels. Try another, or see [Managing channels](/wrangler/channels).
-
-## Next steps
-
-- [Events and Queries](/lessons/events-and-queries): give the pico a channel of its own, and call it with `curl`.
-- [Pico State](/lessons/pico-state): make the pico remember things.
-- [Persistent Compute Objects](/pico-overview): what picos are, and why.
-- [Cookbook](/cookbook/): worked examples. The **Try It!** tab runs them for you.
-
----
-
-<small>Ported from the [Pico Labs wiki](https://picolabs.atlassian.net/wiki/spaces/docs/pages/19791878/Pico+Engine+Quickstart), and updated for this engine.</small>
-
-
----
-
 # Lesson: Events and Queries
 
 # Events and Queries
@@ -2912,7 +3249,7 @@ When you finish you will be able to:
 - add `klog` to a rule and read the output in the Logging tab
 - tell why a request was refused
 
-**Before you begin**, finish the [Quickstart](/lessons/quickstart). You need a running engine and a pico with `io.picolabs.hello_world` installed.
+**Before you begin**, finish the [Quickstart](/developing/quickstart). You need a running engine and a pico with `io.picolabs.hello_world` installed.
 
 ## Motivation: events change things, queries read them
 
@@ -3189,7 +3526,7 @@ The [Persistent Variables](/krl/persistent-variables/) section of the KRL manual
 
 ## Store a name
 
-Start with the smallest case: one pico, one remembered name. Save this ruleset in a file, `hello_world_state.krl`, and install it on the new pico from a `file://` URL (so that flush rereads your file; see the [Quickstart](/lessons/quickstart)). It keeps the rid `io.picolabs.hello_world`, and you'll change this one file as the lesson goes on, flushing after each change:
+Start with the smallest case: one pico, one remembered name. Save this ruleset in a file, `hello_world_state.krl`, and install it on the new pico from a `file://` URL (so that flush rereads your file; see the [Quickstart](/developing/quickstart)). It keeps the rid `io.picolabs.hello_world`, and you'll change this one file as the lesson goes on, flushing after each change:
 
 ```krl
 ruleset io.picolabs.hello_world {
@@ -3585,7 +3922,7 @@ Uses the io.picolabs.tmdb module. The API key is install configuration.
 You never want an API key in a KRL file: source gets copied, committed to repositories, and served from web servers. This lesson's rulesets don't contain one. The key arrives when the ruleset is **installed**, in the **config** that accompanies the install request:
 
 1. Make a child pico, say `movies`.
-2. On its **Rulesets** tab, under **Install Ruleset by URL**, install `io.picolabs.tmdb.krl` first, with **Config** left alone. (From a file, use a `file://` URL, as in the [Quickstart](/lessons/quickstart).)
+2. On its **Rulesets** tab, under **Install Ruleset by URL**, install `io.picolabs.tmdb.krl` first, with **Config** left alone. (From a file, use a `file://` URL, as in the [Quickstart](/developing/quickstart).)
 3. Install `com.example.my_movie_app.krl` with **Config** set to:
 
    ```json
@@ -3946,7 +4283,7 @@ Raise it on the Testing tab. Give each person the page opened on their own chann
    ```
 
    The engine ships this ruleset but doesn't install it anywhere by default. It builds the page shell and the `ui:` helpers.
-3. Install `com.example.timing_tracker`. Use the **Browse…** button (as in the [Quickstart](/lessons/quickstart)) or a `file://` URL to your saved file.
+3. Install `com.example.timing_tracker`. Use the **Browse…** button (as in the [Quickstart](/developing/quickstart)) or a `file://` URL to your saved file.
 4. Click **View** next to the ruleset and choose the channel tagged `timing, app`. The page opens at `/ui/{eci}/com.example.timing_tracker/`.
 5. Enter `n1` and a name, click **Timing started**, wait a few seconds, then click **Finished**. The elapsed time appears. Start `n2` and leave it running.
 6. Start `n1` again. Nothing changes: the number is taken.
@@ -4491,7 +4828,7 @@ When you finish you will be able to:
 
 **Before you begin**, finish:
 
-- [Quickstart](/lessons/quickstart): install rulesets
+- [Quickstart](/developing/quickstart): install rulesets
 - [Events and Queries](/lessons/events-and-queries): channels, and events raised on them
 - [Pico State](/lessons/pico-state): entity variables, simple and complex
 - [Pico-Based Systems](/lessons/pico-based-systems): create and delete children, and install rulesets in them (you'll rebuild the registration system from it here)
@@ -5399,7 +5736,7 @@ In the cookbook, [Two picos talking](/cookbook/two_picos/) and [Collection](/coo
 
 ## Back to the lessons
 
-The main sequence starts at the [Quickstart](/lessons/quickstart).
+The main sequence starts at the [Quickstart](/developing/quickstart).
 
 ---
 
@@ -8840,16 +9177,17 @@ New to KRL? Start with the [Overview](/krl/overview/), then read [Rulesets](/krl
 # Contributing
 
 
-To run the pico-engine in development mode do the following:
+To run the pico-engine from a checkout:
 
 ```sh
 $ git clone https://github.com/Picolab/pico-engine.git
 $ cd pico-engine
 $ npm run setup
-$ npm start
+$ npm run build
+$ PICO_ENGINE_HOME=~/.pico-engine-dev npm start
 ```
 
-That will start the server and run the test. `npm start` is simply an alias for `cd packages/pico-engine && npm start`
+See [From source](/developing/running?id=_4-from-source) in Running the Pico Engine for what each step does.
 
 **NOTE about dependencies:** generally don't use `npm i`, rather use `npm run setup` from the root. [lerna](https://github.com/lerna/lerna) will link up the packages so when you make changes in one package, it will be used in others.
 

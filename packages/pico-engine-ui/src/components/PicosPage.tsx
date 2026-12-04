@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useParams } from "react-router-dom";
+import { matchPath, useLocation } from "react-router-dom";
 import { apiSavePicoBox } from "../api";
 import OffEngineNode from "./OffEngineNode";
 import picoPageStore from "../stores/picoPageStore";
@@ -8,14 +8,44 @@ import SettingsModal from "./SettingsModal";
 
 interface Props {}
 
+function picoRouteParams(pathname: string): {
+  eci?: string;
+  tab?: string;
+} {
+  const matched =
+    matchPath("/pico/:eci/:tab", pathname) ||
+    matchPath("/pico/:eci", pathname);
+  return matched?.params ?? {};
+}
+
 const PicosPage: React.FC<Props> = () => {
-  let params = useParams();
+  const { pathname } = useLocation();
+  const params = picoRouteParams(pathname);
 
   const openEci = params.eci;
   const openTab = params.tab;
 
   const picoPage = picoPageStore.use();
   const [settingsOpen, setSettingsOpen] = React.useState(false);
+
+  // SVGs are position:absolute with %-sizing against the viewport-tall page, so
+  // lines were clipped below the fold while pico cards (also absolute) still
+  // scrolled. Size the overlays to the pico bounding box instead.
+  const canvasSize = React.useMemo(() => {
+    let width = typeof window !== "undefined" ? window.innerWidth : 0;
+    let height = typeof window !== "undefined" ? window.innerHeight : 0;
+    const pad = 40;
+    for (const box of Object.values(picoPage.picoBoxes)) {
+      width = Math.max(width, box.x + box.width + pad);
+      height = Math.max(height, box.y + box.height + pad);
+    }
+    const off = picoPage.offEngineNode;
+    if (off) {
+      width = Math.max(width, off.x + off.width + pad);
+      height = Math.max(height, off.y + off.height + pad);
+    }
+    return { width, height };
+  }, [picoPage.picoBoxes, picoPage.offEngineNode]);
 
   React.useEffect(() => {
     picoPageStore.fetchAllWithBootstrapRetry();
@@ -142,7 +172,11 @@ const PicosPage: React.FC<Props> = () => {
         <OffEngineNode node={picoPage.offEngineNode} />
       ) : null}
 
-      <svg id="picos-svg">
+      <svg
+        id="picos-svg"
+        width={canvasSize.width}
+        height={canvasSize.height}
+      >
         {picoPage.channelLines.map((line, i) => {
           return (
             <line
@@ -155,7 +189,11 @@ const PicosPage: React.FC<Props> = () => {
           );
         })}
       </svg>
-      <svg id="relationships-svg">
+      <svg
+        id="relationships-svg"
+        width={canvasSize.width}
+        height={canvasSize.height}
+      >
         {picoPage.relationshipLines.map((line, i) => {
           return (
             <line

@@ -8,8 +8,8 @@ This document is the **canonical operator reference** for running and configurin
 
 | Location | Role |
 |----------|------|
-| **This file** (`docs/pico-engine.md`) | Authoritative for install, config, security flags, and deployment. Versioned with the engine; bundled into the npm package for the dev MCP server, so it's what agents read. |
-| **README** in the same package | Quick start, CLI overview, OAuth, containers — links here for config details. |
+| **This file** (`docs/pico-engine.md`) | Authoritative for configuration, security flags, and the HTTP surfaces. Installing, running, and deploying the engine are in [Running the Pico Engine](developing/running.md). Versioned with the engine; bundled into the npm package for the dev MCP server, so it's what agents read. |
+| **README** in the same package | npm landing page: quick start and OAuth. Links to these docs for running and configuration. |
 | **`MEMORY.md`** (engine repo) | Maintainer log: rationale, gotchas, env registry — not end-user docs. |
 | **Confluence / wiki** | Optional mirror for Picolab internal use. **Do not treat Confluence as primary:** edit this file in git first, then update Confluence to match (or replace Confluence pages with a short blurb + link to [`docs/pico-engine.md`](https://github.com/Picolab/pico-engine/blob/master/docs/pico-engine.md) on `master` or the release tag). |
 
@@ -17,14 +17,11 @@ If Confluence and this guide disagree, **trust the repo at the release you run**
 
 ---
 
-## Quick start
+## Running the engine
 
-```sh
-npm install -g pico-engine
-pico-engine
-```
+[Running the Pico Engine](developing/running.md) covers the four ways to run it (npm, Docker on your machine, the published image on AWS, and from source), plus updating, more than one engine, HTTPS, recovery, and connecting the dev MCP. This guide is the configuration reference.
 
-Open `http://localhost:3000`. First visit registers a passkey and creates the root pico.
+## The config file
 
 Copy the example config and adjust paths:
 
@@ -68,7 +65,7 @@ In **`NODE_ENV=test`**, the config file is ignored unless `PICO_ENGINE_CONFIG` i
 
 ## Config JSON fields
 
-Example templates: [`config.example.json`](../../config.example.json), [`config.policy-ceiling.example.json`](../../config.policy-ceiling.example.json), [`config.instances.example/`](../../config.instances.example/).
+Example templates: [`config.example.json`](https://github.com/Picolab/pico-engine/blob/master/packages/pico-engine/config.example.json), [`config.policy-ceiling.example.json`](https://github.com/Picolab/pico-engine/blob/master/packages/pico-engine/config.policy-ceiling.example.json), [`config.instances.example/`](https://github.com/Picolab/pico-engine/tree/master/packages/pico-engine/config.instances.example).
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -95,7 +92,7 @@ Legacy top-level `rpID`, `rpName`, `origin` are still accepted if `webauthn` is 
 
 ## Environment variables
 
-These env overrides cover config path, data dir, port, public URL, and a few logging knobs; everything else (WebAuthn, signup, localhost bypass, policy ceiling, …) belongs in the **config file**. Maintainer registry of all env keys: engine repo `MEMORY.md` (Engine environment variables).
+The config file is the preferred place for settings. These environment variables fill in what the file leaves out, which is handy in Docker and CI; the policy ceiling and deny lists are config-file only. `pico-engine --help` lists them too. Maintainer registry of all env keys: engine repo `MEMORY.md` (Engine environment variables).
 
 | Variable | Purpose |
 |----------|---------|
@@ -103,45 +100,15 @@ These env overrides cover config path, data dir, port, public URL, and a few log
 | `PICO_ENGINE_HOME` | Data directory |
 | `PORT` | Listen port (if not in file) |
 | `PICO_ENGINE_BASE_URL` | Public URL |
+| `PICO_ENGINE_RP_ID` / `PICO_ENGINE_ORIGIN` | WebAuthn RP ID and origin (config: **`webauthn`**) |
+| `PICO_ENGINE_ALLOW_SELF_SIGNUP` | `true`/`1` allows open registration after bootstrap (config: **`allowSelfSignup`**). Default off |
+| `PICO_ENGINE_ALLOW_LOCALHOST_C` | `true`/`1` lets a direct loopback connection call `/c/*` without a passkey (config: **`allowLocalhostChannelBypass`**). Default off |
+| `PICO_ENGINE_WILDCARD_SKY_REQUIRE_BEARER` | `1` requires a bearer on wildcard `/sky/*` channels (config: **`wildcardSkyRequireBearer`**) |
 | `PICO_ENGINE_LOG_FILE` | Log file path, or `stdout` / `-` / `0` / empty for stdout-only |
 | `PICO_ENGINE_LOG_MIRROR` | When stdout-only: `false` / `0` disables writing `$PICO_ENGINE_HOME/pico-engine.log` (config: **`logMirror`**). The Logging tab does not read that file |
 | `PICO_ENGINE_LOG_RING` | How many recent transactions per pico the Logging tab keeps in memory. Default **200**. A restart clears the ring |
 | `PICO_ENGINE_SHOW_TRYIT_MENU` | `off`, `root_only` (default), or `all`: where the Developer UI shows the **Try It!** tab (config: **`show_tryit_menu`**) |
 | `PICO_ENGINE_DEMOS_DIR` | A directory to serve as `demos/` (at `/krl/demos/`) instead of the copy shipped with the engine, such as the `demos/` folder of a pico-engine checkout you're editing |
-
----
-
-## Multiple engines on one host
-
-Give each process its own config with distinct **`home`**, **`port`**, **`baseUrl`**, and matching **`webauthn.origin`**.
-
-```sh
-pico-engine -c ~/.config/pico-engine/engine-a.json   # terminal 1
-pico-engine -c ~/.config/pico-engine/engine-b.json   # terminal 2
-```
-
-Cursor MCP: separate `mcpServers` entries, each with its own `PICO_ENGINE_CONFIG` pointing at the engine you want.
-
-Docker: mount **one config file per service** and **one data volume per service** — never share a `home` volume between two running tasks.
-
----
-
-## Docker and AWS (summary)
-
-Mesh state lives under `home`:
-
-| Subdir | Purpose |
-|--------|---------|
-| `db/` | Picos, channels, auth, identity |
-| `rulesets-db/` | Cached ruleset metadata (rebuildable) |
-| `rulesets/` | Compiled ruleset JS |
-
-- Public image: [`public.ecr.aws/f0m0d1a1/pico-engine`](https://gallery.ecr.aws/f0m0d1a1/pico-engine). `latest` is the current release. The image is Linux ARM64.
-- One writer per data directory (LevelDB).
-- **Fargate:** mount EFS at e.g. `/var/pico-image`, set `home` accordingly, `baseUrl` to public **HTTPS**, `logToStdout: true` in config. Set **`logMirror: false`** if you do not want the engine writing `pico-engine.log` on EFS (stdout → CloudWatch only).
-- `allowLocalhostChannelBypass` defaults to **false**. Leave it false on public deployments. The dev MCP reads `internal-token` from the engine data directory (on Docker, the host path of the `home` volume).
-
-Detailed checklists: package **README** § Containers / Fargate.
 
 ---
 
@@ -231,11 +198,11 @@ Local dev MCP: `pico-engine mcp --stdio` — not exposed on hosted load balancer
 
 | Symptom | Check |
 |---------|--------|
-| Passkey fails | `baseUrl` / `webauthn.origin` match browser URL; HTTPS in production |
+| Passkey fails | `baseUrl` / `webauthn.origin` match browser URL; HTTPS in production. See [The base URL and HTTPS](developing/running.md#the-base-url-and-https) |
 | “Not allowed by channel policy” | Channel event/query policy; ceiling; global deny lists |
 | Install/flush errors in UI | Event-wait returns `events` with `ruleset_install_failed` / `ruleset_flush_failed` and line/col in `errors` |
-| LevelDB LOCK on startup | Unclean shutdown; stop all tasks using the volume; engine may remove stale LOCK |
-| Empty mesh after deploy | Fargate EBS vs EFS — use persistent volume for `home` |
+| LevelDB LOCK on startup | Unclean shutdown. See [Stopping and recovering](developing/running.md#stopping-and-recovering) |
+| Empty mesh after deploy | No persistent volume for `home` (Fargate EBS instead of EFS). See [On AWS ECS and Fargate](developing/running.md#on-aws-ecs-and-fargate) |
 
 Logs: default `$home/pico-engine.log`, or stdout when configured. Engine logs **`txnError`** at error level for ruleset compile failures (includes line/col when available).
 
@@ -244,5 +211,6 @@ Logs: default `$home/pico-engine.log`, or stdout when configured. Engine logs **
 ## Related docs
 
 - [Pico overview / philosophy](pico-overview.md) · [Pico views](pico-views.md) · [Bundled rulesets (wrangler, PDS, …)](rulesets/README.md) · [Manifold mesh framework](https://github.com/Picolab/manifold-api/blob/main/docs/llms.txt) · [KRL manual](krl/README.md)
-- Package [README](../../README.md) — OAuth, authentication, full container checklist
+- [Running the Pico Engine](developing/running.md) — npm, Docker, AWS, from source
+- Package [README](https://github.com/Picolab/pico-engine/tree/master/packages/pico-engine#readme) — OAuth, authentication
 - Release [1.8.0 notes](https://github.com/Picolab/pico-engine/blob/master/docs/release/1.8.0.md) — what changed in this line

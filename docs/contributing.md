@@ -1,16 +1,17 @@
 # Contributing
 
 
-To run the pico-engine in development mode do the following:
+To run the pico-engine from a checkout:
 
 ```sh
 $ git clone https://github.com/Picolab/pico-engine.git
 $ cd pico-engine
 $ npm run setup
-$ npm start
+$ npm run build
+$ PICO_ENGINE_HOME=~/.pico-engine-dev npm start
 ```
 
-That will start the server and run the test. `npm start` is simply an alias for `cd packages/pico-engine && npm start`
+See [From source](/developing/running?id=_4-from-source) in Running the Pico Engine for what each step does.
 
 **NOTE about dependencies:** generally don't use `npm i`, rather use `npm run setup` from the root. [lerna](https://github.com/lerna/lerna) will link up the packages so when you make changes in one package, it will be used in others.
 

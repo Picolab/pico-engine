@@ -775,3 +775,57 @@ test('rulesetSchema shared alias query uses target params', function (t) {
   t.is(q.args.length, 2)
   t.is(q.args[0].name, 'key')
 })
+
+test('sibling rules on same event: undocumented attrs do not conflict with @attr', function (t) {
+  var src = [
+    'ruleset io.test {',
+    '  /**',
+    '   * Documented entry.',
+    '   * @attr id String',
+    '   * @attr name String',
+    '   */',
+    '  rule one {',
+    '    select when app go',
+    '    if event:attr("id") then noop()',
+    '  }',
+    '  /** Peer uses attrs; no @attr tags. */',
+    '  rule two {',
+    '    select when app go',
+    '    if event:attr("id") && event:attr("name") then noop()',
+    '  }',
+    '}'
+  ].join('\n')
+  var out = require('./src/check')(src)
+  t.true(out.ok)
+  t.false(out.warnings.some(function (w) {
+    return /Conflicting @attr types/.test(w.message)
+  }))
+})
+
+test('sibling rules on same event: conflicting documented @attr types still warn', function (t) {
+  var src = [
+    'ruleset io.test {',
+    '  /**',
+    '   * A.',
+    '   * @attr id String',
+    '   */',
+    '  rule one {',
+    '    select when app go',
+    '    if event:attr("id") then noop()',
+    '  }',
+    '  /**',
+    '   * B.',
+    '   * @attr id Number',
+    '   */',
+    '  rule two {',
+    '    select when app go',
+    '    if event:attr("id") then noop()',
+    '  }',
+    '}'
+  ].join('\n')
+  var out = require('./src/check')(src)
+  t.true(out.ok)
+  t.true(out.warnings.some(function (w) {
+    return /Conflicting @attr types/.test(w.message) && /id/.test(w.message)
+  }))
+})

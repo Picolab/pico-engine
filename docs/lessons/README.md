@@ -4,7 +4,7 @@ Short, hands-on lessons that take you from a fresh install to systems of coopera
 
 ## Before you begin
 
-Start with the [Quickstart](/lessons/quickstart). It installs the engine, registers your passkey, and gets a first ruleset running. You need [Node.js](https://nodejs.org/) 20 or later.
+Start with the [Quickstart](/developing/quickstart) in Developing with Picos. It installs the engine, registers your passkey, and gets a first ruleset running. You need [Node.js](https://nodejs.org/) 20 or later.
 
 ## The lessons
 
@@ -12,17 +12,16 @@ Do them in order. Each one assumes what the earlier ones taught.
 
 | # | Lesson | You learn |
 |---|--------|-----------|
-| 1 | [Quickstart](/lessons/quickstart) | Install and run the engine, meet your root pico, install and flush `hello_world` |
-| 2 | [Events and Queries](/lessons/events-and-queries) | Channels and policies, sending events and queries over HTTP, the Testing and Logging tabs, `klog` |
-| 3 | [Pico State](/lessons/pico-state) | Entity variables, `defaultsTo` and `\|\|`, maps with path assignment, `clear` |
-| 4 | [Modules and External APIs](/lessons/modules-and-apis) | `use module`, `provides`, `configure using`, calling web APIs, secrets in install configuration |
-| 5 | [Pico views](/lessons/pico-views) | Giving a pico a web page of its own |
-| 6 | [Pico-Based Systems](/lessons/pico-based-systems) | Children, and systems made of many picos |
-| 7 | [Relationships](/lessons/relationships) | Picos that stay connected over time, and how they talk (called subscriptions in older material) |
-| 8 | [Scatter-Gather](/lessons/scatter-gather) | Asking many picos at once and combining their answers |
-| 9 | [Gossip Lab](/lessons/gossip) | Optional pointer to the BYU CS 462 gossip lab (video only here) |
+| 1 | [Events and Queries](/lessons/events-and-queries) | Channels and policies, sending events and queries over HTTP, the Testing and Logging tabs, `klog` |
+| 2 | [Pico State](/lessons/pico-state) | Entity variables, `defaultsTo` and `\|\|`, maps with path assignment, `clear` |
+| 3 | [Modules and External APIs](/lessons/modules-and-apis) | `use module`, `provides`, `configure using`, calling web APIs, secrets in install configuration |
+| 4 | [Pico views](/lessons/pico-views) | Giving a pico a web page of its own |
+| 5 | [Pico-Based Systems](/lessons/pico-based-systems) | Children, and systems made of many picos |
+| 6 | [Relationships](/lessons/relationships) | Picos that stay connected over time, and how they talk (called subscriptions in older material) |
+| 7 | [Scatter-Gather](/lessons/scatter-gather) | Asking many picos at once and combining their answers |
+| 8 | [Gossip Lab](/lessons/gossip) | Optional pointer to the BYU CS 462 gossip lab (video only here) |
 
-Complete lessons 1 through 7 in order. **Scatter-Gather** is an optional advanced pattern lesson. The **Gossip Lab** page is only a pointer to the course video; the assignment itself isn't in these docs.
+Complete lessons 1 through 6 in order. **Scatter-Gather** is an optional advanced pattern lesson. The **Gossip Lab** page is only a pointer to the course video; the assignment itself isn't in these docs.
 
 > **A note on names.** These lessons say **relationships**. Older lessons, blog posts, and the KRL module that implements them, `io.picolabs.subscription`, say *subscriptions*. They're the same thing; the module name stays for compatibility. See [Relationships](/wrangler/relationships).
 
@@ -39,7 +38,7 @@ The [Cookbook](/cookbook/) has demos you can run in a new child pico with one cl
 
 | After | Try |
 |-------|-----|
-| [Quickstart](/lessons/quickstart) and [Events and Queries](/lessons/events-and-queries) | [Echo](/cookbook/echo/): a rule answers an event with a directive, from a page or from `curl` |
+| [Quickstart](/developing/quickstart) and [Events and Queries](/lessons/events-and-queries) | [Echo](/cookbook/echo/): a rule answers an event with a directive, from a page or from `curl` |
 | [Pico State](/lessons/pico-state) | [Score tracker](/cookbook/score_tracker/): a contest pico with a leaderboard kept in entity variables |
 | [Modules and External APIs](/lessons/modules-and-apis) | [Configuration and secrets](/cookbook/secrets/), and [Bootstrap and channels](/cookbook/bootstrap/) |
 | [Pico views](/lessons/pico-views) | [Pico view demos](/cookbook/xmlui/) |

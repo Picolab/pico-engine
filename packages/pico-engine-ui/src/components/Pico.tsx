@@ -64,18 +64,23 @@ function PicoTabPanels({
         <Rulesets pico={pico} isTabActive={active === "rulesets"} />
       </div>
       <div hidden={active !== "channels"}>
-        <Channels pico={pico} />
+        <Channels pico={pico} isTabActive={active === "channels"} />
       </div>
       <div hidden={active !== "logging"}>
         <Logging pico={pico} isTabActive={active === "logging"} />
       </div>
       <div hidden={active !== "testing"}>
-        <Testing pico={pico} />
+        <Testing pico={pico} isTabActive={active === "testing"} />
       </div>
       <div
         hidden={active !== "relationships" && active !== "subscriptions"}
       >
-        <Relationships pico={pico} />
+        <Relationships
+          pico={pico}
+          isTabActive={
+            active === "relationships" || active === "subscriptions"
+          }
+        />
       </div>
       {tryIt ? (
         <div hidden={active !== "try-it"}>

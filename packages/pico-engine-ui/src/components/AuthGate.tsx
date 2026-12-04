@@ -3,7 +3,7 @@ import {
   startAuthentication,
   startRegistration,
 } from "@simplewebauthn/browser";
-import { authPost, clearAuthParamsFromUrl, fetchInvite, InvitePeek, readInviteFromUrl, UiContext } from "../authApi";
+import { authPost, fetchInvite, InvitePeek, readInviteFromUrl, UiContext } from "../authApi";
 
 interface Props {
   context: UiContext;
@@ -76,7 +76,6 @@ const AuthGate: React.FC<Props> = ({ context, onAuthenticated }) => {
       });
       const attResp = await startRegistration({ optionsJSON: options });
       await authPost("/auth/register/verify", attResp);
-      clearAuthParamsFromUrl();
       onAuthenticated();
     } catch (err) {
       setError(err + "");
@@ -95,7 +94,6 @@ const AuthGate: React.FC<Props> = ({ context, onAuthenticated }) => {
       });
       const attResp = await startRegistration({ optionsJSON: options });
       await authPost("/auth/claim/verify", attResp);
-      clearAuthParamsFromUrl();
       onAuthenticated();
     } catch (err) {
       setError(err + "");
@@ -111,7 +109,6 @@ const AuthGate: React.FC<Props> = ({ context, onAuthenticated }) => {
       const options = await authPost("/auth/login/options", {});
       const attResp = await startAuthentication({ optionsJSON: options });
       await authPost("/auth/login/verify", attResp);
-      clearAuthParamsFromUrl();
       onAuthenticated();
     } catch (err) {
       setError(err + "");

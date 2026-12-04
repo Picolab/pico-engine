@@ -65,6 +65,7 @@ Keep in the app's own entity variables (and raise the app's own events):
 Put in settings (`pds:add_settings`, keyed by ruleset rid):
 
 - Per-app configuration and feature flags (`shareEmail`, thresholds, notification switches).
+- A credential that belongs to one ruleset (an API key, a signing key). Mark that key secret. Other readers then see whether it is set. See [Secret settings](#secret-settings).
 - Data the owning ruleset reads with `pds:config_value("key")`, which uses the calling ruleset's rid.
 
 Keep operational state (the last run's id, timers, in-flight maps) in the app's ruleset, unless another ruleset must read it.
@@ -219,19 +220,108 @@ Remove one item with `pds:remove_old_data` (`namespace`, `key`), which raises `p
 
 ### Settings
 
-Settings are keyed by rid. Each entry has a `name`, the `rid`, a `data` map, an optional `schema`, and an optional `secret` list of data-key names. `pds:add_settings` sets one value, and PDS raises `pds:settings_added`.
-
-A secret key is marked with `"secret": true` on that write, `"secret": ["apiKey"]`, or a schema entry `{ "key": "apiKey", "secret": true }`. `settings` and `get_setting_data_value` then return `{ "secret": true, "set": true }` (or `set: false` when the key has no value). They never return the value. The ruleset that owns the setting reads it with `config_value`, which uses `meta:callingRID()`. The value is omitted from engine logs. `getChannelEci` is available to rulesets on the pico and is not a shared query. The `pds` channel does not accept `clear_all_data`.
+Settings are keyed by rid. Each entry has a `name`, the `rid`, a `data` map, an optional `schema`, and an optional `secret` list of data-key names. `pds:add_settings` creates or updates one ruleset's record and can set one value in `data`. PDS raises `pds:settings_added`.
 
 ```krl
 raise pds event "add_settings" attributes {
   "name": "SafeAndMine",
   "keyed_rid": "io.picolabs.safeandmine",
-  "schema": [],
   "data_key": "shareEmail",
   "value": true
 }
 ```
+
+The owning ruleset reads a plain value with `pds:config_value("shareEmail")`. `settings` and `get_setting_data_value` read any ruleset's settings. A key on the `secret` list comes back as a mask, described in the next section.
+
+### Secret settings
+
+Use a secret mark for a credential that one ruleset needs and other rulesets, channels, and the developer UI should not receive. The value is stored in that ruleset's `data`. What leaves PDS is `{ "secret": true, "set": true }` when a value is stored, or `{ "secret": true, "set": false }` when the key is marked and empty.
+
+Mark keys on `pds:add_settings` in any of these ways. The list only grows. A later write for the same rid keeps every key already marked, including a write that supplies a new value and omits `secret`.
+
+**This write's key.** `"secret": true` marks `data_key`, so `data_key` has to be present.
+
+```krl
+raise pds event "add_settings" attributes {
+  "name": "Square",
+  "keyed_rid": meta:rid,
+  "data_key": "apiKey",
+  "value": event:attr("apiKey"),
+  "secret": true
+}
+```
+
+**A list of names.** `"secret": ["apiKey", "webhookSecret"]` marks those keys. Send it with a value, or alone, to mark keys before they have values.
+
+```krl
+raise pds event "add_settings" attributes {
+  "name": "Square",
+  "keyed_rid": meta:rid,
+  "secret": ["apiKey", "webhookSecret"]
+}
+```
+
+**The schema.** An entry with `"secret": true` marks the string in `"key"`. When `"key"` is absent, PDS uses `"name"`. The schema is stored as given, and those keys join the secret list.
+
+```krl
+raise pds event "add_settings" attributes {
+  "name": "Square",
+  "keyed_rid": meta:rid,
+  "schema": [
+    { "key": "apiKey", "secret": true },
+    { "key": "shareEmail" }
+  ],
+  "data_key": "apiKey",
+  "value": event:attr("apiKey")
+}
+```
+
+Over HTTP, post the same attributes to the pico's channel tagged `pds` ([Event Exchange Protocol](/exp/event)):
+
+```
+POST /sky/event/<pds eci>/none/pds/add_settings
+Content-Type: application/json
+
+{
+  "keyed_rid": "com.example.square_webhook",
+  "name": "Square",
+  "data_key": "signatureKey",
+  "value": "<the key>",
+  "secret": true
+}
+```
+
+To replace a secret, raise `add_settings` again with the new `value` for that `data_key`. The mark already stored keeps the new value masked. Repeating `"secret": true` is safe, and it is what the About tab sends.
+
+Read the value from the ruleset it belongs to. Declare the module, then call it from that ruleset:
+
+```krl
+meta {
+  use module io.picolabs.pds alias pds
+}
+rule use_key {
+  select when square webhook
+  pre {
+    key = pds:config_value("apiKey")
+  }
+  noop()
+}
+```
+
+`get_config_value` is the same function. Both take the key and look up `meta:callingRID()`, the ruleset that called them, so each ruleset reads its own settings. A direct query of `io.picolabs.pds/config_value` has no other caller, so it reads `io.picolabs.pds`'s own settings.
+
+| Reader | What it receives for a secret key |
+|--------|-----------------------------------|
+| The owning ruleset, `pds:config_value(key)` or `pds:get_config_value(key)` | The stored value |
+| `settings` and `get_setting_data_value`, from any ruleset or channel | `{ "secret": true, "set": true }`, or `set: false` when no value is stored |
+| `pds:settings_added`, when the key just written is secret | That same mask in `value` |
+| The engine log | The value is left out |
+
+A marked key with no value still appears in `data`, as the `set: false` mask. Any ruleset installed on the pico can raise `pds:add_settings` and replace the value. The mask is what readers, the notification event, and the log receive.
+
+#### On the About tab
+
+Open the pico and choose **About**. **Ruleset settings** lists every ruleset that has a settings record, by its display name and rid. The note under that heading says a secret is shown as set or not set, and that replacing one writes a new value while the current one stays hidden. A plain value is shown next to its key. A secret key is a **set** or **not set** badge, a password field, and **Replace**. **Replace** sends `pds:add_settings` with that key, the typed value, and `"secret": true`. An empty field writes nothing.
 
 ### Reacting to changes
 
@@ -243,7 +333,7 @@ raise pds event "add_settings" attributes {
 | `pds:namespace_deleted` | A namespace was removed |
 | `pds:new_map_added` | A namespace was replaced |
 | `pds:profile_updated` | The profile changed |
-| `pds:settings_added` | A settings entry changed |
+| `pds:settings_added` | A settings entry changed. When the key just written is secret, `value` is the mask |
 
 ```krl
 rule contact_changed {
@@ -353,15 +443,18 @@ In KRL, a path into it is `ent:general{[namespace, key]}`.
   "io.picolabs.safeandmine": {
     "name": "SafeAndMine",
     "rid": "io.picolabs.safeandmine",
-    "data": {"shareEmail": false, "threshold": 60},
-    "schema": []
+    "data": {"shareEmail": false, "threshold": 60, "apiKey": "<stored value>"},
+    "schema": [],
+    "secret": ["apiKey"]
   }
 }
 ```
 
+`data` holds every value, including a secret. `secret` names the keys that [queries mask](#secret-settings).
+
 Use predictable namespaces so apps coexist on one pico: the framework's (`manifold`), an app's (`safeandmine`), a domain's (`sensor`), or a ruleset's rid.
 
-Don't store secrets in PDS general data unless the channels that can query it are restricted. Channel ECIs are capabilities; treat them as sensitive.
+A credential that one ruleset needs belongs in that ruleset's settings, with the key marked secret. General data is returned in full to any channel allowed to query it, so leave secrets out of it unless those channels are restricted. Channel ECIs are capabilities; treat them as sensitive.
 
 ## The protocol
 
@@ -409,7 +502,9 @@ Practical guidance:
 - Install only rulesets you trust on production picos.
 - Use namespaces consistently, so apps don't duplicate canonical data.
 - Restrict query channels when general data includes sensitive fields.
-- Treat `pds:clear_all_data` as destructive.
+- Keep a credential in the owning ruleset's settings and mark the key secret. `settings` then returns the mask.
+- Treat `pds:clear_all_data` as destructive. The channel tagged `pds` denies that event. A ruleset on the pico can still raise it.
+- `getChannelEci` is provided to rulesets on the pico. It is not a shared query, so a channel that can read settings cannot collect the `pds` channel's ECI from it.
 
 ### Planned
 

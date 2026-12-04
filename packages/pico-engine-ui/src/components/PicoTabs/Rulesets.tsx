@@ -171,9 +171,12 @@ const Rulesets: React.FC<Props> = ({ pico, isTabActive = true }) => {
   );
 
   React.useEffect(() => {
+    if (!isTabActive) {
+      return;
+    }
     picoDetails.load();
     krlSources.load();
-  }, [pico.eci]);
+  }, [pico.eci, isTabActive]);
 
   const rulesetRids = (picoDetails.data?.rulesets || [])
     .map((ruleset) => ruleset.rid)

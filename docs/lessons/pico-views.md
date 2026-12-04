@@ -244,7 +244,7 @@ Raise it on the Testing tab. Give each person the page opened on their own chann
    ```
 
    The engine ships this ruleset but doesn't install it anywhere by default. It builds the page shell and the `ui:` helpers.
-3. Install `com.example.timing_tracker`. Use the **Browse…** button (as in the [Quickstart](/lessons/quickstart)) or a `file://` URL to your saved file.
+3. Install `com.example.timing_tracker`. Use the **Browse…** button (as in the [Quickstart](/developing/quickstart)) or a `file://` URL to your saved file.
 4. Click **View** next to the ruleset and choose the channel tagged `timing, app`. The page opens at `/ui/{eci}/com.example.timing_tracker/`.
 5. Enter `n1` and a name, click **Timing started**, wait a few seconds, then click **Finished**. The elapsed time appears. Start `n2` and leave it running.
 6. Start `n1` again. Nothing changes: the number is taken.

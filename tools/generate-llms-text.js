@@ -39,6 +39,9 @@ for (const name of bundledSampleMd) {
 const indexPaths = [
   { title: "Pico overview", file: "pico-overview.md" },
   { title: "Developing with Picos", file: "developing/README.md" },
+  { title: "Developing: Way of the Pico", file: "developing/way-of-the-pico.md" },
+  { title: "Developing: Quickstart", file: "developing/quickstart.md" },
+  { title: "Developing: Running the Pico Engine", file: "developing/running.md" },
   { title: "Developing: Programming Workflow", file: "developing/workflow.md" },
   { title: "Developing: Event Loop Introduction", file: "developing/event-loop.md" },
   { title: "Developing: Tips", file: "developing/tips.md" },
@@ -61,7 +64,6 @@ const indexPaths = [
   { title: "Pico engine operator guide", file: "pico-engine.md" },
   { title: "Pico views", file: "pico-views.md" },
   { title: "Programming lessons", file: "lessons/README.md" },
-  { title: "Lesson: Quickstart", file: "lessons/quickstart.md" },
   { title: "Lesson: Events and Queries", file: "lessons/events-and-queries.md" },
   { title: "Lesson: Pico State", file: "lessons/pico-state.md" },
   { title: "Lesson: Modules and External APIs", file: "lessons/modules-and-apis.md" },

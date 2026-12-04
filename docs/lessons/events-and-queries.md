@@ -12,7 +12,7 @@ When you finish you will be able to:
 - add `klog` to a rule and read the output in the Logging tab
 - tell why a request was refused
 
-**Before you begin**, finish the [Quickstart](/lessons/quickstart). You need a running engine and a pico with `io.picolabs.hello_world` installed.
+**Before you begin**, finish the [Quickstart](/developing/quickstart). You need a running engine and a pico with `io.picolabs.hello_world` installed.
 
 ## Motivation: events change things, queries read them
 

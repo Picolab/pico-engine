@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Link } from "react-router-dom";
-import { apiGet, apiPost, apiSavePicoBox, getAllPicoBoxes } from "../../api";
+import { apiGet, apiPost, apiSavePicoBox } from "../../api";
 import picoPageStore from "../../stores/picoPageStore";
 import { PicoBox } from "../../types/PicoBox";
 import { PicoSchema } from "../../types/PicoSchema";
@@ -25,7 +25,7 @@ const About: React.FC<Props> = ({ pico, isTabActive = true }) => {
   const input_add_name = React.useRef<HTMLInputElement | null>(null);
   const input_add_backgroundColor = React.useRef<HTMLInputElement | null>(null);
 
-  var [association, setAssociation] = React.useState(new Map());
+  var [association, setAssociation] = React.useState(new Map<string, string>());
   const [picoSchema, setPicoSchema] = React.useState<PicoSchema | null>(null);
   const [picoSchemaLoad, setPicoSchemaLoad] = React.useState<{
     waiting?: boolean;
@@ -46,15 +46,37 @@ const About: React.FC<Props> = ({ pico, isTabActive = true }) => {
       });
   }
 
+  /**
+   * Resolve parent/child display names from the mesh store (already loaded).
+   * Only query a missing ECI once via `box` — never recursively walk subtrees.
+   */
   function refreshAssociation() {
     const arr = [...pico.children];
     if (pico.parent) {
       arr.push(pico.parent);
     }
+    const next = new Map<string, string>();
+    const missing: string[] = [];
     for (const eci of arr) {
-      getAllPicoBoxes(eci).then((resp) => {
-        setAssociation((prev) => new Map(prev).set(eci, resp[0].name));
-      });
+      const cached = picoPage.picoBoxes[eci]?.name;
+      if (cached) {
+        next.set(eci, cached);
+      } else {
+        missing.push(eci);
+      }
+    }
+    setAssociation(next);
+    for (const eci of missing) {
+      apiGet(`/c/${eci}/query/io.picolabs.pico-engine-ui/box`)
+        .then((box: PicoBox | null) => {
+          if (!box?.name) {
+            return;
+          }
+          setAssociation((prev) => new Map(prev).set(eci, box.name));
+        })
+        .catch(() => {
+          /* name optional; link still works via ECI */
+        });
     }
   }
 
@@ -72,8 +94,17 @@ const About: React.FC<Props> = ({ pico, isTabActive = true }) => {
   }, [pico.eci, isTabActive]);
 
   React.useEffect(() => {
+    if (!isTabActive) {
+      return;
+    }
     refreshAssociation();
-  }, [pico.children, pico.parent]);
+    // Names come from the mesh store; only re-resolve when the family links change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- picoPage.picoBoxes read inside refreshAssociation
+  }, [pico.children, pico.parent, isTabActive]);
+
+  function associationName(eci: string): string | undefined {
+    return picoPage.picoBoxes[eci]?.name || association.get(eci);
+  }
 
   const savePico = useAsyncAction<{
     eci: string;
@@ -121,7 +152,7 @@ const About: React.FC<Props> = ({ pico, isTabActive = true }) => {
           <Link to={"/pico/" + pico.parent} className="text-mono mr-2">
             {pico.parent}
           </Link>
-          {association.get(pico.parent)}
+          {associationName(pico.parent)}
         </div>
       ) : (
         ""
@@ -183,7 +214,7 @@ const About: React.FC<Props> = ({ pico, isTabActive = true }) => {
                 <Link to={"/pico/" + eci} className="text-mono mr-2">
                   {eci}
                 </Link>
-                {association.get(eci)}{' '}
+                {associationName(eci)}{' '}
                 |
                 <button
                   className="btn btn-link btn-sm"

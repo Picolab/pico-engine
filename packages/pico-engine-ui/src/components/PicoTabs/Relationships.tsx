@@ -24,6 +24,7 @@ function getRefVal(ref: React.MutableRefObject<HTMLInputElement | null>) {
 
 interface Props {
   pico: PicoBox;
+  isTabActive?: boolean;
 }
 
 export interface SubBus {
@@ -442,7 +443,7 @@ function IdentityPanel({
   );
 }
 
-const Relationships: React.FC<Props> = ({ pico }) => {
+const Relationships: React.FC<Props> = ({ pico, isTabActive = true }) => {
   const [established, setEstablished] = React.useState<SubBus[]>([]);
   const [outbound, setOutbound] = React.useState<SubBus[]>([]);
   const [inbound, setInbound] = React.useState<SubBus[]>([]);
@@ -536,8 +537,11 @@ const Relationships: React.FC<Props> = ({ pico }) => {
   };
 
   React.useEffect(() => {
+    if (!isTabActive) {
+      return;
+    }
     refreshAll();
-  }, [pico.eci]);
+  }, [pico.eci, isTabActive]);
 
   const acceptInbound = async (Id: string) => {
     await apiPost(`/c/${pico.eci}/event/wrangler/pending_relationship_approval`, {

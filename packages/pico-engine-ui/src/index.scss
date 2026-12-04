@@ -347,9 +347,10 @@ svg#picos-svg {
   position: absolute;
   top: 0;
   left: 0;
-  height: 100%;
-  width: 100%;
+  // width/height set in PicosPage to the pico bounding box (not viewport %)
+  overflow: visible;
   z-index: -1;
+  pointer-events: none;
   line {
     stroke: #AAAAAA;
     stroke-width: 3px;
@@ -360,9 +361,9 @@ svg#relationships-svg {
   position: absolute;
   top: 0;
   left: 0;
-  height: 100%;
-  width: 100%;
+  overflow: visible;
   z-index: -1;
+  pointer-events: none;
   line {
     stroke: #6633FF;
     stroke-width: 5px;
