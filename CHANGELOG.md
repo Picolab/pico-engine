@@ -1,3 +1,11 @@
+# 1.10.3 - December 5, 2026
+
+* **Developer UI** — the Picos page shows at most 10 children per pico by default; a **Children n/m** control chooses all, some, or none, subtrees load only when visible, and the choice is kept per browser. Large meshes no longer wait for a full tree walk (#565). Dragged cards keep their position.
+* **Developer UI** — inactive tab links in an open pico are black or white depending on the pico's background color, like the pico name (#668).
+* **Developer UI** — About resolves parent and child names from the loaded mesh; Testing sends a free-form event (domain, name, JSON attributes) on the selected channel; tab data loads only while that tab is open.
+* **KRL** — the annotation lint compares only documented `@attr` tags across rules that select the same event, so an attribute documented on one rule is not a type conflict.
+* **Docs** — Running the engine page (npm, Docker, public ECR image); release reports for 1.4 through 1.10; Dockerfile and Compose comments, with Compose building `picolabs/pico-engine:local`. See [1.10.3 release notes](docs/release/1.10.3.md).
+
 # 1.10.2 - November 23, 2026
 
 * **Security** — MCP tool arguments built from a pico schema cap arrays at 1000 elements. `zod` is `^4.6.7`, which rejects an oversized array before it reads the elements (GHSA-mrhx-c7xc-m3w5, Dependabot #21). See [1.10.2 release notes](docs/release/1.10.2.md).

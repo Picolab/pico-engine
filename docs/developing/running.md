@@ -87,7 +87,7 @@ The trade-off: rulesets on your disk aren't visible inside the container unless 
 
 ## 3. The published image
 
-Each release is published to Amazon ECR Public at [`public.ecr.aws/f0m0d1a1/pico-engine`](https://gallery.ecr.aws/f0m0d1a1/pico-engine). `latest` is the current release, and version tags such as `1.10.2` name a specific one. The image is built for **Linux ARM64**. It runs natively on Apple silicon Macs and AWS Graviton; on an Intel or AMD machine use [Docker on your machine](#_2-docker-on-your-machine) to build your own.
+Each release is published to Amazon ECR Public at [`public.ecr.aws/f0m0d1a1/pico-engine`](https://gallery.ecr.aws/f0m0d1a1/pico-engine). `latest` is the current release, and version tags such as `1.10.3` name a specific one. The image is built for **Linux ARM64**. It runs natively on Apple silicon Macs and AWS Graviton; on an Intel or AMD machine use [Docker on your machine](#_2-docker-on-your-machine) to build your own.
 
 ```sh
 docker run -p 3001:3000 \
