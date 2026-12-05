@@ -85,6 +85,47 @@ body {
   max-width: min(900px, 100%);
 }
 
+.child-visibility-modal {
+  max-width: min(640px, 100%);
+}
+
+.child-visibility-list {
+  max-height: min(24rem, 60vh);
+  overflow-y: auto;
+  border: 1px solid #dee2e6;
+  border-radius: 0.25rem;
+  background: #fff;
+}
+
+.child-visibility-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  margin: 0;
+  border-bottom: 1px solid #f1f3f5;
+}
+
+.child-visibility-row:last-child {
+  border-bottom: 0;
+}
+
+.child-visibility-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.child-visibility-eci {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0;
+}
+
 .try-it-source {
   max-height: 22rem;
   overflow: auto;
@@ -161,6 +202,21 @@ details.testing-panel-details[open] > summary.testing-panel-summary {
     display: block;
   }
 
+  .pico-child-toggle {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+    min-width: 2.5rem;
+    padding: 0.1rem 0.35rem;
+    line-height: 1.1;
+    z-index: 1;
+  }
+
+  .pico-child-toggle-closed {
+    top: 0.35rem;
+    right: 0.35rem;
+  }
+
   .split-pane {
     width: 100%;
     min-height: 12rem;
@@ -221,6 +277,10 @@ details.testing-panel-details[open] > summary.testing-panel-summary {
     transition: all 0.5s ease;
   }
 
+  &.pico-hidden-from-mesh {
+    display: none;
+  }
+
   &.open {
     cursor: default;
     position: fixed;
@@ -229,9 +289,14 @@ details.testing-panel-details[open] > summary.testing-panel-summary {
     max-width: 100% !important;
     max-height: 100% !important;
     z-index: 10000;
+    display: block;
 
     .card-body {
       user-select: text;
+    }
+
+    .pico-child-toggle {
+      right: 4.75rem;
     }
   }
 

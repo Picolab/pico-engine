@@ -27,6 +27,19 @@ const PicosPage: React.FC<Props> = () => {
 
   const picoPage = picoPageStore.use();
   const [settingsOpen, setSettingsOpen] = React.useState(false);
+  // Recompute every render: the store notifies via a clock, but picoBoxes is
+  // often updated by replacing nested entries; memoizing on object identity
+  // previously froze drag positions.
+  const visibleBoxes = picoPageStore.getVisiblePicoBoxes();
+  const visibleChannelLines = picoPageStore.getVisibleChannelLines();
+  const relationshipView = picoPageStore.getVisibleRelationshipView();
+  const renderedBoxes = (() => {
+    const boxes = { ...visibleBoxes };
+    if (openEci && picoPage.picoBoxes[openEci] && !boxes[openEci]) {
+      boxes[openEci] = picoPage.picoBoxes[openEci];
+    }
+    return Object.values(boxes);
+  })();
 
   // SVGs are position:absolute with %-sizing against the viewport-tall page, so
   // lines were clipped below the fold while pico cards (also absolute) still
@@ -35,17 +48,17 @@ const PicosPage: React.FC<Props> = () => {
     let width = typeof window !== "undefined" ? window.innerWidth : 0;
     let height = typeof window !== "undefined" ? window.innerHeight : 0;
     const pad = 40;
-    for (const box of Object.values(picoPage.picoBoxes)) {
+    for (const box of Object.values(visibleBoxes)) {
       width = Math.max(width, box.x + box.width + pad);
       height = Math.max(height, box.y + box.height + pad);
     }
-    const off = picoPage.offEngineNode;
+    const off = relationshipView.offEngineNode;
     if (off) {
       width = Math.max(width, off.x + off.width + pad);
       height = Math.max(height, off.y + off.height + pad);
     }
     return { width, height };
-  }, [picoPage.picoBoxes, picoPage.offEngineNode]);
+  }, [visibleBoxes, relationshipView.offEngineNode]);
 
   React.useEffect(() => {
     picoPageStore.fetchAllWithBootstrapRetry();
@@ -157,19 +170,20 @@ const PicosPage: React.FC<Props> = () => {
         )}
       </div>
 
-      {Object.values(picoPage.picoBoxes).map((pico) => {
+      {renderedBoxes.map((pico) => {
         return (
           <Pico
-            key={pico.eci + pico.x + pico.y + pico.width + pico.height}
+            key={pico.eci}
             pico={pico}
             openEci={openEci}
             openTab={openTab}
+            visible={!!visibleBoxes[pico.eci] || pico.eci === openEci}
           />
         );
       })}
 
-      {picoPage.offEngineNode ? (
-        <OffEngineNode node={picoPage.offEngineNode} />
+      {relationshipView.offEngineNode ? (
+        <OffEngineNode node={relationshipView.offEngineNode} />
       ) : null}
 
       <svg
@@ -177,7 +191,7 @@ const PicosPage: React.FC<Props> = () => {
         width={canvasSize.width}
         height={canvasSize.height}
       >
-        {picoPage.channelLines.map((line, i) => {
+        {visibleChannelLines.map((line, i) => {
           return (
             <line
               key={i}
@@ -194,7 +208,7 @@ const PicosPage: React.FC<Props> = () => {
         width={canvasSize.width}
         height={canvasSize.height}
       >
-        {picoPage.relationshipLines.map((line, i) => {
+        {relationshipView.lines.map((line, i) => {
           return (
             <line
               strokeDasharray="4"

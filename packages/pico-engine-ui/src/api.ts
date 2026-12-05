@@ -56,10 +56,15 @@ export function apiSavePicoBox(
   );
 }
 
+export function getPicoBox(eci: string): Promise<PicoBox> {
+  return apiGet(`/c/${eci}/query/io.picolabs.pico-engine-ui/box`);
+}
+
+/** @deprecated Prefer bounded getVisibleMeshBoxes / getPicoBox. Full walks paint slowly. */
 export async function getAllPicoBoxes(eci: string): Promise<PicoBox[]> {
   let results: PicoBox[] = [];
 
-  const pico = await apiGet(`/c/${eci}/query/io.picolabs.pico-engine-ui/box`);
+  const pico = await getPicoBox(eci);
   results.push(pico);
 
   for (const childEci of pico.children) {

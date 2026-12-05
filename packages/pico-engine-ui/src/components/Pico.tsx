@@ -16,9 +16,19 @@ function returnTabLink(pico: PicoBox, label: string, tab?: string) {
   if (tab) {
     url += "/" + tab;
   }
+  // Inactive tabs sit on the pico's backgroundColor, so pick black/white the
+  // same way the name does (#668). The active tab sits on white; keep default.
+  const inactiveColor = titleColor(pico.backgroundColor);
   return (
     <li className="nav-item">
-      <NavLink className="nav-link" to={url} end>
+      <NavLink
+        className="nav-link"
+        to={url}
+        end
+        style={({ isActive }) =>
+          isActive ? undefined : { color: inactiveColor }
+        }
+      >
         {label}
       </NavLink>
     </li>
@@ -91,18 +101,125 @@ function PicoTabPanels({
   );
 }
 
+function ChildVisibilityModal({
+  pico,
+  onClose,
+}: {
+  pico: PicoBox;
+  onClose: () => void;
+}) {
+  const picoPage = picoPageStore.use();
+  const [loadingNames, setLoadingNames] = React.useState(false);
+  const selectedChildren = new Set(picoPageStore.getVisibleChildrenForNode(pico.eci));
+  const children = pico.children.map((eci) => ({
+    eci,
+    name: picoPage.picoBoxes[eci]?.name || eci,
+    checked: selectedChildren.has(eci),
+  }));
+
+  React.useEffect(() => {
+    let cancelled = false;
+    setLoadingNames(true);
+    picoPageStore
+      .ensureDirectChildrenLoaded(pico.eci)
+      .finally(() => {
+        if (!cancelled) {
+          setLoadingNames(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pico.eci]);
+
+  function setChecked(eci: string, checked: boolean) {
+    const next = new Set(selectedChildren);
+    if (checked) {
+      next.add(eci);
+    } else {
+      next.delete(eci);
+    }
+    void picoPageStore.setVisibleChildrenForNode(pico.eci, Array.from(next));
+  }
+
+  function setAll(checked: boolean) {
+    void picoPageStore.setVisibleChildrenForNode(
+      pico.eci,
+      checked ? children.map((child) => child.eci) : []
+    );
+  }
+
+  return (
+    <div className="settings-modal-backdrop" onClick={onClose}>
+      <div
+        className="card settings-modal child-visibility-modal"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="card-header d-flex justify-content-between align-items-center">
+          <div>
+            <strong>Visible children</strong>
+            <div className="text-muted small">
+              Choose which children of {pico.name} appear in the mesh.
+            </div>
+          </div>
+          <button type="button" className="btn btn-sm btn-light" onClick={onClose}>
+            Close
+          </button>
+        </div>
+        <div className="card-body">
+          <div className="mb-3 d-flex gap-2 flex-wrap">
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary mr-2"
+              onClick={() => setAll(true)}
+            >
+              Show all
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary"
+              onClick={() => setAll(false)}
+            >
+              Hide all
+            </button>
+          </div>
+          {loadingNames ? (
+            <div className="text-muted small mb-2">Loading child names…</div>
+          ) : null}
+          <div className="child-visibility-list">
+            {children.map((child) => (
+              <label key={child.eci} className="child-visibility-row">
+                <input
+                  type="checkbox"
+                  checked={child.checked}
+                  onChange={(e) => setChecked(child.eci, e.target.checked)}
+                />
+                <span className="child-visibility-name">{child.name}</span>
+                <code className="child-visibility-eci">{child.eci}</code>
+              </label>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 interface Props {
   pico: PicoBox;
   openEci?: string;
   openTab?: string;
+  visible: boolean;
 }
 
 const Pico: React.FC<Props> = (props) => {
-  const { pico, openEci, openTab } = props;
+  const { pico, openEci, openTab, visible } = props;
   const isOpen = pico.eci === openEci;
 
   const picoPage = picoPageStore.use();
+  const [childrenModalOpen, setChildrenModalOpen] = React.useState(false);
   const tryIt = showsTryIt(pico, picoPage.uiContext?.showTryItMenu);
+  const childVisibility = picoPageStore.getChildVisibility(pico.eci);
 
   const isMovingOrResizing =
     picoPage.picoMoving && picoPage.picoMoving.eci === pico.eci;
@@ -136,6 +253,7 @@ const Pico: React.FC<Props> = (props) => {
       className={
         "card pico" +
         (isOpen ? " open" : "") +
+        (visible ? "" : " pico-hidden-from-mesh") +
         (isMovingOrResizing ? "" : " pico-not-moving-or-resizing")
       }
       style={{
@@ -143,7 +261,7 @@ const Pico: React.FC<Props> = (props) => {
         top: pico.y,
         maxWidth: pico.width,
         maxHeight: pico.height,
-        backgroundColor: pico.backgroundColor,
+        backgroundColor: isOpen ? "#ffffff" : pico.backgroundColor,
       }}
       onMouseDown={isOpen ? undefined : mouseDownMove}
     >
@@ -156,13 +274,26 @@ const Pico: React.FC<Props> = (props) => {
           >
             Close
           </Link>
-          <div className="card-header">
+          <div
+            className="card-header"
+            style={{ backgroundColor: pico.backgroundColor }}
+          >
             <div
               className="card-header-pico-name"
               style={{ color: titleColor(pico.backgroundColor) }}
             >
               {pico.name}
             </div>
+            {childVisibility.total > 0 ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary pico-child-toggle"
+                onClick={() => setChildrenModalOpen(true)}
+                title={`Choose which children of ${pico.name} appear in the mesh`}
+              >
+                {`Children ${childVisibility.shown}/${childVisibility.total}`}
+              </button>
+            ) : null}
             <ul className="nav nav-tabs card-header-tabs">
               {returnTabLink(pico, "About")}
               {returnTabLink(pico, "Rulesets", "rulesets")}
@@ -181,6 +312,20 @@ const Pico: React.FC<Props> = (props) => {
       ) : (
         <React.Fragment>
           <div className="card-body">
+            {childVisibility.total > 0 ? (
+              <button
+                type="button"
+                className="btn btn-sm btn-light pico-child-toggle pico-child-toggle-closed"
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setChildrenModalOpen(true);
+                }}
+                title={`Choose which children of ${pico.name} appear in the mesh`}
+              >
+                {`${childVisibility.shown}/${childVisibility.total}`}
+              </button>
+            ) : null}
             <Link
               to={"/pico/" + pico.eci}
               className="pico-name-open-btn"
@@ -193,6 +338,12 @@ const Pico: React.FC<Props> = (props) => {
           <div className="pico-resize-handle" onMouseDown={mouseDownResize} />
         </React.Fragment>
       )}
+      {childrenModalOpen ? (
+        <ChildVisibilityModal
+          pico={pico}
+          onClose={() => setChildrenModalOpen(false)}
+        />
+      ) : null}
     </div>
   );
 };
