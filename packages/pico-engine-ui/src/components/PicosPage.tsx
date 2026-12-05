@@ -27,6 +27,14 @@ const PicosPage: React.FC<Props> = () => {
 
   const picoPage = picoPageStore.use();
   const [settingsOpen, setSettingsOpen] = React.useState(false);
+
+  // Browser tab shows the root pico's name, so tabs on different meshes differ.
+  const rootEci =
+    picoPage.uiContext?.eci || picoPage.uiContext?.session?.uiECI;
+  const rootName = rootEci ? picoPage.picoBoxes[rootEci]?.name : undefined;
+  React.useEffect(() => {
+    document.title = rootName || "Picos";
+  }, [rootName]);
   // Recompute every render: the store notifies via a clock, but picoBoxes is
   // often updated by replacing nested entries; memoizing on object identity
   // previously froze drag positions.
