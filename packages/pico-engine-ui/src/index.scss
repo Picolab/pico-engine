@@ -289,7 +289,9 @@ details.testing-panel-details[open] > summary.testing-panel-summary {
     max-width: 100% !important;
     max-height: 100% !important;
     z-index: 10000;
-    display: block;
+    // flex (not block): overrides .pico-hidden-from-mesh and keeps the
+    // Bootstrap card column so .card-body.overflow-auto scrolls.
+    display: flex;
 
     .card-body {
       user-select: text;
