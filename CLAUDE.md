@@ -85,3 +85,7 @@ Terminology: **relationships** (1.6.2+; "subscriptions" in older code and docs).
 - Don't commit or publish; leave that to the maintainer. `npm run publish` builds and publishes every package — never run it.
 - Tests are ava, serial for engine suites (`--serial`, 2–3 min timeouts). Add a focused `test:*` script when you add a suite.
 - UI changes need `npm run build` (repo root) or `npm run dev` in `pico-engine-ui` or they won't appear in `public/`.
+
+<!-- bram:start -->
+@.claude/bram-conventions.md
+<!-- bram:end -->
