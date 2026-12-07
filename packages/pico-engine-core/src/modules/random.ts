@@ -9,12 +9,13 @@ var fixLowerUpperArgs = function (
   lower: any,
   round: boolean = false
 ) {
-  var lowerNum = krl.toNumberOrNull(lower);
+  // A missing bound is null here, not 0 (toNumberOrNull maps null to 0).
+  var lowerNum = lower == null ? null : krl.toNumberOrNull(lower);
   if (round && lowerNum !== null) {
     lowerNum = _.round(lowerNum);
   }
 
-  var upperNum = krl.toNumberOrNull(upper);
+  var upperNum = upper == null ? null : krl.toNumberOrNull(upper);
   if (round && upperNum !== null) {
     upperNum = _.round(upperNum);
   }

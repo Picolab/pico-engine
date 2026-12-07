@@ -86,3 +86,22 @@ test("module - random:*", async function (t) {
   t.truthy(true, "random:integer passed");
   t.truthy(true, "random:number passed");
 });
+
+test("random:number() and random:integer() default to the range 0 to 1 (#600)", async function (t) {
+  const { krlCtx: ctx } = await makeCoreAndKrlCtx();
+
+  const numbers: number[] = [];
+  const integers = new Set<number>();
+  for (let i = 0; i < 100; i++) {
+    numbers.push(await krandom.number(ctx, []));
+    numbers.push(await krandom.number(ctx, [null]));
+    integers.add(await krandom.integer(ctx, []));
+  }
+  t.true(numbers.every((n) => n >= 0 && n <= 1));
+  t.true(numbers.some((n) => n > 0), "random:number() is not always 0");
+  t.deepEqual([...integers].sort(), [0, 1]);
+
+  // An explicit 0 upper bound still means 0
+  t.is(await krandom.number(ctx, [0]), 0);
+  t.is(await krandom.integer(ctx, [0]), 0);
+});
