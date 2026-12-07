@@ -128,6 +128,10 @@ const About: React.FC<Props> = ({ pico, isTabActive = true }) => {
         backgroundColor,
       }
     ).then((d) => {
+      // Clear the name after a successful add; keep the color (#496).
+      if (input_add_name.current) {
+        input_add_name.current.value = "";
+      }
       picoPageStore.fetchAll();
     })
   );
