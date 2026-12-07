@@ -37,10 +37,26 @@ function Rule (ast, comp, e) {
     ]))))
   }
 
+  // A name bound by setting(...) can't be declared again in the same rule:
+  // the generated JS would declare it twice and fail only at install (#590).
+  const settingNames = {}
+  _.each(selectVars, function (name) {
+    settingNames[name] = 'select when … setting(' + name + ')'
+  })
   _.each(ast.foreach, function (foreach) {
     _.each(foreach.setting, function (set, i) {
+      if (settingNames[set.value]) {
+        throw comp.error(set.loc, '`' + set.value + '` is already bound by ' + settingNames[set.value] + '; use a different name in foreach … setting')
+      }
+      settingNames[set.value] = 'foreach … setting(' + set.value + ')'
       comp.scope.set(set.value, { type: 'Unknown' })
     })
+  })
+  _.each(ast.prelude, function (decl) {
+    const name = decl.left && decl.left.type === 'Identifier' && decl.left.value
+    if (name && settingNames[name]) {
+      throw comp.error(decl.left.loc, '`' + name + '` is already bound by ' + settingNames[name] + '; use a different name in pre')
+    }
   })
 
   if (!_.isEmpty(ast.prelude)) {

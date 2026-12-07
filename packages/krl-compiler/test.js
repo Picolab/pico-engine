@@ -402,6 +402,22 @@ test('compiler errors', function (t) {
     'Error: Duplicate declaration: act'
   )
 
+  // a setting(...) name can't be declared again in the same rule (#590)
+  tstFail(
+    'ruleset a{rule r{select when a b url re#(.+)# setting(url) pre{url = 1}}}',
+    'Error: `url` is already bound by select when … setting(url); use a different name in pre'
+  )
+  tstFail(
+    'ruleset a{rule r{select when a b foreach [1,2] setting(x) pre{x = 1}}}',
+    'Error: `x` is already bound by foreach … setting(x); use a different name in pre'
+  )
+  tstFail(
+    'ruleset a{rule r{select when a b x re#(.+)# setting(x) foreach [1,2] setting(x)}}',
+    'Error: `x` is already bound by select when … setting(x); use a different name in foreach … setting'
+  )
+  // shadowing a global in pre is still fine
+  t.is(compiler('ruleset a{global{url = 2} rule r{select when a b url re#(.+)# setting(u) pre{url = u}}}').warnings.length, 0)
+
   tstFail(
     'ruleset a{global{b=function(c,d,c){1}}}',
     'Error: Duplicate parameter: c'
