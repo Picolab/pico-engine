@@ -1,5 +1,33 @@
 import { PicoBox } from "./types/PicoBox";
 
+/**
+ * A readable error for a response that isn't JSON, e.g. an HTML error page
+ * from a proxy in front of the engine (#661).
+ */
+export function nonJsonResponseMessage(
+  status: number,
+  statusText: string,
+  url: string,
+  text: string
+): string {
+  let path = url;
+  try {
+    path = new URL(url, "http://localhost").pathname;
+  } catch {
+    // keep url as given
+  }
+  const title = /<title>([^<]*)<\/title>/i.exec(text);
+  const detail = title
+    ? title[1].trim()
+    : text.replace(/\s+/g, " ").trim().slice(0, 120);
+  const httpStatus = `HTTP ${status}${statusText ? " " + statusText : ""}`;
+  // nginx-style pages title themselves "504 Gateway Time-out"; don't repeat it
+  const repeatsStatus = detail === `${status} ${statusText}`.trim();
+  return `Server returned ${httpStatus} (not JSON) for ${path}${
+    detail && !repeatsStatus ? ": " + detail : ""
+  }`;
+}
+
 function apiResponse(resp: Promise<Response>, checkErrors: boolean = true) {
   return resp
     .then(async (resp) => {
@@ -7,7 +35,14 @@ function apiResponse(resp: Promise<Response>, checkErrors: boolean = true) {
       if (text === "") {
         return null;
       }
-      const json = JSON.parse(text);
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        return Promise.reject(
+          nonJsonResponseMessage(resp.status, resp.statusText, resp.url, text)
+        );
+      }
       if (json === void 0) {
         return null;
       }
