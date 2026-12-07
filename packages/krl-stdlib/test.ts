@@ -314,6 +314,21 @@ test("type operators", async (t) => {
 
   var testRegex = /^a.*z$/;
   t.is(callLib("as", testRegex, "RegExp"), testRegex);
+
+  // a regex as KRL prints it (re#source#flags) turns back into that regex (#211)
+  var fromPrinted = callLib("as", "re#t#", "RegExp");
+  t.is(fromPrinted.source, "t");
+  t.is(fromPrinted.flags, "");
+  fromPrinted = callLib("as", "re#a.b#i", "RegExp");
+  t.is(fromPrinted.source, "a.b");
+  t.is(fromPrinted.flags, "i");
+  t.is(callLib("as", "re#q=x#", "RegExp").source, "q=x");
+  var roundTrip = callLib("as", callLib("as", /^a#b.*$/gim, "String"), "RegExp");
+  t.is(roundTrip.source, /^a#b.*$/gim.source);
+  t.is(roundTrip.flags, "gim");
+  // other strings are still the pattern itself
+  t.is(callLib("as", "/t/", "RegExp").source, "\\/t\\/");
+  t.is(callLib("as", "re#t#x", "RegExp").source, "re#t#x");
   t.is(callLib("as", "true", "Boolean"), true);
   t.is(callLib("as", "false", "Boolean"), false);
   t.is(callLib("as", 0, "Boolean"), false);

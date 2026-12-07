@@ -29,6 +29,8 @@ For example, the following constructs a string and then turns it into a regular 
 ("re#q=" + q + "#i").as("RegExp")
 ```
 
+A string written the way KRL prints a regular expression, `re#<pattern>#<flags>` with flags from `g`, `i` and `m`, becomes that regular expression, so a regex survives a trip through `.as("String")` or `klog` output. Any other string is used as the pattern itself: `"a.b".as("RegExp")` is `re#a.b#`.
+
 ## `defaultsTo()`
 
 The `defaultsTo()` operator returns the value of its first argument if the object is null. The second argument is a string and is optional. If present, it is written in the log if the object is null.

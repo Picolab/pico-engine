@@ -240,6 +240,9 @@ export function toString(val: any): string {
       if (val.ignoreCase) {
         flags += "i";
       }
+      if (val.multiline) {
+        flags += "m";
+      }
       return "re#" + val.source + "#" + flags;
   }
   return "[" + valType + "]";

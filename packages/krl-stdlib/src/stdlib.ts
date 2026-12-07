@@ -252,6 +252,14 @@ const stdlib: krl.Module = {
       return krl.toNumberOrNull(val);
     }
     if (type === "RegExp") {
+      if (valType === "String") {
+        // A regex as KRL prints it, re#source#flags, turns back into that
+        // regex (#211); any other string is the pattern itself.
+        const printed = /^re#([\s\S]*)#([gim]*)$/.exec(val);
+        if (printed) {
+          return new RegExp(printed[1], printed[2]);
+        }
+      }
       let regexSrc = krl.toString(val);
       if (valType !== "String" && /^\[[a-z]+\]$/i.test(regexSrc)) {
         regexSrc = regexSrc.replace(/^\[/, "\\[").replace(/\]$/, "\\]");
