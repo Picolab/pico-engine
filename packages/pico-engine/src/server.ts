@@ -701,23 +701,19 @@ export function server(
         time: 0, // TODO remove this typescript requirement
       })))
       .then((data) => {
-        if (data.directives) {
-          var _res = _.filter(data.directives, { name: "_cookie" });
-          if (_res) {
-            _.forEach(_res, function(v) {
-              if (v.options && v.options.cookie) {
-                res.append("Set-Cookie", v.options.cookie);
-              }
-            });
+        const directives: any[] = data.directives || [];
+        for (const d of directives) {
+          if (d.name === "_cookie" && d.options && d.options.cookie) {
+            res.append("Set-Cookie", d.options.cookie);
           }
-          var _res = _.filter(data.directives, { name: "_redirect" });
-          if (_res) {
-            _.forEach(_res, function(v) {
-              if (v.options && v.options.url) {
-                return res.redirect(v.options.url);
-              }
-            });
-          }
+        }
+        // Send either the first _redirect or the JSON, never both (#566).
+        const redirect = directives.find(
+          (d) => d.name === "_redirect" && d.options && d.options.url
+        );
+        if (redirect) {
+          res.redirect(redirect.options.url);
+          return;
         }
         res.json(data);
       })

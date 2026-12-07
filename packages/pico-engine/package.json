@@ -60,6 +60,7 @@
     "test:cimd": "ava reset-cache && ava --serial ./test/cimd.ts --timeout=2m",
     "test:acg": "ava reset-cache && ava --serial ./test/acg.ts --timeout=2m",
     "test:http": "ava reset-cache && ava --serial ./test/httpSurface.ts --timeout=2m",
+    "test:sky-redirect": "ava reset-cache && ava --serial ./test/skyRedirect.ts --timeout=2m",
     "test:internal-access": "ava reset-cache && ava --serial ./test/internalAccess.ts --timeout=2m",
     "test:listen": "ava reset-cache && ava --serial ./test/listenFailure.ts --timeout=2m",
     "test:identity": "ava reset-cache && ava --serial ./test/identityStore.ts ./test/identityStoreEngine.ts --timeout=2m",
