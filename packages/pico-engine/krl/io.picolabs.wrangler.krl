@@ -791,7 +791,7 @@ ruleset io.picolabs.wrangler {
    * Other attrs are passed to the child, and come back to this pico in
    * wrangler:child_initialized once the child is set up (Manifold uses this, e.g.
    * event_name, to tell its creations apart).
-   * @attr name String "name for the child"
+   * @attr name String optional "name for the child; a random word if omitted or empty"
    * @attr backgroundColor String optional "developer UI color, e.g. #87cefa"
    * @attr policyCeiling Map optional "max channel policy for the child pico; must not exceed parent ceiling"
    * @example "named" { "name": "<name>" }
@@ -799,14 +799,18 @@ ruleset io.picolabs.wrangler {
    */
   rule createChild {
     select when wrangler new_child_request
-      name re#.+#             // required
       backgroundColor re#.*#  // optional (layout rule assigns palette color)
+    pre {
+      // name is optional: a random word if missing or empty (#526)
+      child_name = event:attrs{"name"} || random:word()
+      child_attrs = event:attrs.put("name", child_name)
+    }
     every {
-      bootstrapNewChild(event:attrs{"name"}, event:attrs) setting(boot)
+      bootstrapNewChild(child_name, child_attrs) setting(boot)
     }
     fired {
       raise wrangler event "new_child_created"
-        attributes event:attrs.put(boot)
+        attributes child_attrs.put(boot)
     }
   }
 

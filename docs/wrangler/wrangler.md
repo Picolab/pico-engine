@@ -16,7 +16,7 @@ The engine creates the first pico, the root pico, when it starts for the first t
 
 ### Creating a child pico
 
-Raise `wrangler:new_child_request` in the pico that will be the parent, with a `name` and, optionally, a `backgroundColor` for the developer UI:
+Raise `wrangler:new_child_request` in the pico that will be the parent, with a `name` and, optionally, a `backgroundColor` for the developer UI. If `name` is missing or empty, Wrangler names the child with a random word, and `wrangler:new_child_created` carries the name it used:
 
 ```krl
 raise wrangler event "new_child_request" attributes {"name": "Kitchen", "task_id": "42"}
@@ -70,7 +70,7 @@ Events Wrangler selects:
 
 | Event | Sent by | Attributes |
 |-------|---------|------------|
-| `wrangler:new_child_request` | The developer UI or a ruleset | `name`; optional `backgroundColor`, `policyCeiling`, and any others to pass through |
+| `wrangler:new_child_request` | The developer UI or a ruleset | `name` (a random word if omitted); optional `backgroundColor`, `policyCeiling`, and any others to pass through |
 | `wrangler:pico_created` | Wrangler, to the new child (not for rulesets) | Those of the request |
 | `wrangler:child_deletion_request` | The developer UI, a ruleset, or Wrangler on a child | `eci`, the family channel to the child |
 | `wrangler:ready_for_deletion` | A ruleset on the pico to delete | None |
