@@ -181,7 +181,13 @@ export async function createRulesetRegistryLoaderFs(
   };
 }
 
-async function fetchKrl(url: string): Promise<string> {
+/** How long to wait for ruleset source over HTTP before giving up (#614). */
+const KRL_FETCH_TIMEOUT_MS = 30_000;
+
+export async function fetchKrl(
+  url: string,
+  timeoutMs: number = KRL_FETCH_TIMEOUT_MS
+): Promise<string> {
   url = resolveBundledKrlUrl(url);
   const urlParsed = urlLib.parse(url);
   if (urlParsed.protocol === "file:") {
@@ -197,12 +203,20 @@ async function fetchKrl(url: string): Promise<string> {
     });
   }
 
-  const res = await fetch(url);
-  if (res.status < 200 || res.status >= 300) {
-    throw new Error("Got a statusCode=" + res.status + " for: " + url);
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    if (res.status < 200 || res.status >= 300) {
+      throw new Error("Got a statusCode=" + res.status + " for: " + url);
+    }
+    return await res.text();
+  } catch (err: any) {
+    if (err && (err.name === "TimeoutError" || err.name === "AbortError")) {
+      throw new Error(
+        `Timed out after ${timeoutMs / 1000}s fetching ruleset source: ${url}`
+      );
+    }
+    throw err;
   }
-  const krl = await res.text();
-  return krl;
 }
 
 function requireRulesetModule(jsFile: string): Ruleset | null {
