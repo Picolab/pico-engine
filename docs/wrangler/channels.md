@@ -167,6 +167,8 @@ Wrangler raises `wrangler:channel_deleted` with the same attributes. To delete c
 | `eventPolicy` | Which events the channel accepts |
 | `queryPolicy` | Which queries the channel accepts |
 
+Tags are normalized when a channel is created: they are lowercased, and any run of characters other than letters, digits, `_` and `-` becomes a single `-`. `wrangler:channels(tags)` normalizes the tags you look up the same way. So a channel created with the tag `io.picolabs.foo` (a ruleset id, say) is stored with the tag `io-picolabs-foo`, and either `wrangler:channels("io.picolabs.foo")` or `wrangler:channels("io-picolabs-foo")` finds it.
+
 ## Policies
 
 A policy has an `allow` list and a `deny` list. An event policy's rules name a `domain` and a `name`; a query policy's rules name a `rid` and a `name`. Every rule needs both fields, and `"*"` matches anything. An event or query is accepted if it matches a rule in `allow` and none in `deny`. `deny` wins.

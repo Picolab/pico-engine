@@ -279,9 +279,21 @@ ruleset io.picolabs.wrangler {
 // ***                                      Channels                                        ***
 // ********************************************************************************************
 
+    normalizeChannelTag = function(t){
+      t.as("String")
+        .replace(re#\s+#g, " ")
+        .trim()
+        .replace(re#[^a-z0-9_-]+#gi, "-")
+        .replace(re#-+#g, "-")
+        .replace(re#^-|-$#g, "")
+        .lc()
+    }
+
     /**
      * This pico's channels, with their tags and event and query policies. With tags,
      * only channels whose tags are exactly those (order and case don't matter).
+     * Tags are normalized as when a channel is created, so "io.picolabs.foo" finds
+     * a channel tagged "io-picolabs-foo".
      * @param tags String "comma-separated tags, or an array of tags"
      * @returns Array
      * @example "all" {}
@@ -289,8 +301,8 @@ ruleset io.picolabs.wrangler {
      */
     channels = function(tags){
       all_channels = ctx:channels
-      str_tags = tags.typeof()=="Array" => tags.join(",") | tags
-      cf_tags = tags => str_tags.lc().split(",").sort().join(",") | null
+      req_tags = tags.typeof()=="Array" => tags | tags.as("String").split(",")
+      cf_tags = tags => req_tags.map(normalizeChannelTag).sort().join(",") | null
       cf_tags.isnull() => all_channels
         | all_channels.filter(function(c){c{"tags"}.sort().join(",")==cf_tags})
     }
