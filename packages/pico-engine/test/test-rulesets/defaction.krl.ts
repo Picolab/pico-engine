@@ -72,6 +72,6 @@ test("defaction.krl", async (t) => {
   let err = await t.throwsAsync(query("echoAction"));
   t.is(
     err + "",
-    'Error: Ruleset io.picolabs.defaction does not have query function "echoAction"'
+    'Error: Ruleset io.picolabs.defaction does not share a query function named "echoAction". Check that it is defined in global and listed in meta { shares }.'
   );
 });

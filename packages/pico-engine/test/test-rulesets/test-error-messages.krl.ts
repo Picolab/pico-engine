@@ -42,7 +42,7 @@ test("io.picolabs.test-error-messages.krl", async (t) => {
   );
   t.is(
     err + "",
-    'Error: Ruleset io.picolabs.test-error-messages does not have query function "zzz"'
+    'Error: Ruleset io.picolabs.test-error-messages does not share a query function named "zzz". Check that it is defined in global and listed in meta { shares }.'
   );
 
   err = await t.throwsAsync(

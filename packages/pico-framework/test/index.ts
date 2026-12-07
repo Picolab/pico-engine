@@ -108,7 +108,7 @@ test("hello world", async function (t) {
   );
   t.is(
     err + "",
-    'Error: Ruleset rid.hello does not have query function "blah"',
+    'Error: Ruleset rid.hello does not share a query function named "blah". Check that it is defined in global and listed in meta { shares }.',
   );
 
   err = await t.throwsAsync(

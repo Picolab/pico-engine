@@ -647,7 +647,7 @@ export class Pico {
           const qfn = rs?.instance?.query && rs.instance.query[txn.query.name];
           if (!qfn) {
             throw new Error(
-              `Ruleset ${txn.query.rid} does not have query function "${txn.query.name}"`,
+              `Ruleset ${txn.query.rid} does not share a query function named "${txn.query.name}". Check that it is defined in global and listed in meta { shares }.`,
             );
           }
           const data = await qfn(txn.query, txn.id);
