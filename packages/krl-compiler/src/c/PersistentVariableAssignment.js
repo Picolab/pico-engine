@@ -14,11 +14,14 @@ module.exports = function (ast, comp, e) {
     const leftPVar = ast.left.domain + ':' + ast.left.value
     const rightPVar = ast.right.callee.object.domain + ':' + ast.right.callee.object.value
     if (leftPVar === rightPVar) {
-      if (ast.right.callee.property.type === 'Identifier' && ast.right.callee.property.value === 'put') {
+      if (ast.right.callee.property.type === 'Identifier' && ast.right.callee.property.value === 'put' &&
+        ast.right.args && ast.right.args.args.length === 2
+      ) {
         // Performance Hint
         // ent:v := ent:v.put(k, d)
         // - should be -
         // ent:v{k} := d
+        // Only for put(key, value): put(map) merges a map and has no path form (#446)
         comp.warn(ast.right.callee.object.loc, 'Performance Hint: to leverage indexes use `' + leftPVar + '{key} := value` instead of .put(key, value)')
       } else if (ast.right.callee.property.type === 'Identifier' && ast.right.callee.property.value === 'append') {
         // Use the optimized append

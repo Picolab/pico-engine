@@ -454,6 +454,8 @@ test('compiler errors', function (t) {
   t.is(compiler('ruleset a{rule b{select when a b always{ent:hi:=ent:ih.put("k",1)}}}').warnings.length, 0)
   // if already has subpath don't hint
   t.is(compiler('ruleset a{rule b{select when a b always{ent:v{"a"}:=ent:v.put("k",1)}}}').warnings.length, 0)
+  // put(map) merges a map; there is no `ent:v{key} := value` form for it, so don't hint (#446)
+  t.is(compiler('ruleset a{rule b{select when a b always{ent:v:=ent:v.put({"k":1})}}}').warnings.length, 0)
 
   tstFail(
     'ruleset a {meta{provides foo}}',
