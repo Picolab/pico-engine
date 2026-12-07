@@ -5,6 +5,7 @@
 import test from "ava";
 import * as _ from "lodash";
 import { Scheduler } from "../../src/modules/schedule";
+import makeCoreAndKrlCtx from "../helpers/makeCoreAndKrlCtx";
 
 test("Scheduler - at", async t => {
   let timeoutHandler: any = null;
@@ -134,4 +135,26 @@ test("Scheduler - cancelForPico removes cron and future jobs", async t => {
   t.false(scheduler.hasJob("future-1"));
   t.true(scheduler.hasJob("cron-2"));
   t.deepEqual(log, ["timeout set", "canceled every-minute"]);
+});
+
+test("schedule:remove keeps other scheduled events (#669)", async t => {
+  const { core, krlCtx: ctx } = await makeCoreAndKrlCtx();
+  const mod: any = (core as any).modules["schedule"];
+  const eci = "no-such-eci";
+  const future = Date.now() + 1000 * 60 * 60 * 24;
+
+  const a = await mod.at(ctx, [future, eci, "d", "a", {}]);
+  const b = await mod.at(ctx, [future + 1000, eci, "d", "b", {}]);
+  t.is((await mod.list(ctx, [])).length, 2);
+
+  await mod.remove(ctx, [a.id]);
+
+  const left = await mod.list(ctx, []);
+  t.deepEqual(
+    left.map((e: any) => e.id),
+    [b.id]
+  );
+  t.is(await mod.get(ctx, [a.id]), null);
+
+  await mod.clear(ctx, []);
 });

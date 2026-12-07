@@ -297,10 +297,8 @@ export function initScheduleModule(pf: PicoFramework) {
     }),
 
     remove: krl.Action(["id"], async function (id) {
-      await this.rsCtx.putEnt(
-        "_schedule",
-        _.omit(this.rsCtx.getEnt("_schedule") || {}, id),
-      );
+      const schedule = (await this.rsCtx.getEnt("_schedule")) || {};
+      await this.rsCtx.putEnt("_schedule", _.omit(schedule, id));
       scheduler.remove(id);
     }),
 
