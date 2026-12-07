@@ -223,10 +223,23 @@ export async function startEngine(
   );
   const rulesetLoaderHandle = await createRulesetRegistryLoaderFs(home, log);
 
+  // The base URL is usually settled before the server listens. Give it to the
+  // core now so rulesets loaded at startup see meta:host in their global
+  // blocks (#597). With port 0 it's only known after listen, below.
+  const baseUrlBeforeListen =
+    typeof base_url === "string" &&
+    !(
+      baseUrlFromCaller == null &&
+      (configuration.port === 0 || port !== settings.port)
+    )
+      ? base_url
+      : undefined;
+
   const core = new PicoEngineCore({
     db,
     rsRegLoader: rulesetLoaderHandle.loader,
     log,
+    base_url: baseUrlBeforeListen,
     modules: configuration.modules,
     useEventInputTime: configuration.useEventInputTime,
     autoCreateRootPico:
