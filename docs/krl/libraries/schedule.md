@@ -24,10 +24,29 @@ There are 2 components to this time expression: time:now() selects the current t
 
 ```javascript
 schedule notification event "remind5" at time:add(time:now(), {"minutes": 5})
-  attributes event:attrs()
+  attributes event:attrs
 ```
 
-The `setting(<var>)` clause stores the identifier for this scheduled event in the `<var>`. Note that `<var>` is a variable for the current rule and goes out of scope when the rule terminates, so it must be used inside the postlude where the scheduled event is created.
+The `setting(<var>)` clause binds `<var>` to the scheduled event, a map like the ones [`schedule:list()`](#schedulelist) returns. Its `id` is what [`schedule:get`](#schedulegetid) and [`schedule:remove`](#scheduleremoveid) take, so use `<var>{"id"}`, not the whole map.
+
+`<var>` is a variable for the current rule and goes out of scope when the rule ends, so use it in the postlude where the event is scheduled. To cancel the event later, save its id in an entity variable:
+
+```krl
+rule set_reminder {
+  select when reminder requested
+  fired {
+    schedule notification event "remind5" at time:add(time:now(), {"minutes": 5})
+      attributes event:attrs setting(reminder);
+    ent:reminder_id := reminder{"id"}
+  }
+}
+
+rule cancel_reminder {
+  select when reminder cancelled
+  if ent:reminder_id then schedule:remove(ent:reminder_id)
+  fired { clear ent:reminder_id }
+}
+```
 
 ### Recurring events
 
@@ -82,29 +101,28 @@ schedule notification event "repeating_event"
 
 ### `schedule:list()`
 
-Returns an array of events schedule by the ruleset it is executed in. For example:
+Returns an array of the events scheduled by the ruleset it runs in, on the current pico. Each entry is the same map that `setting(<var>)` binds. A one-time event has `type: "at"` and `time` (milliseconds since the epoch); a recurring event has `type: "repeat"` and `timespec`. For example:
 
 ```javascript
 [
   {
     id: "cj2j53ckp0000vgdx7p8rxw0o",
-    at: "2017-12-25T00:00:00.000Z",
-    event: {domain: "holiday", type: "christmas", attrs: {}}
-  },
-  {
-    id: "cj2j54lc90001vgdxsdhr3kgn",
-    at: "2018-01-01T00:00:00.000Z",
-    event: {domain: "holiday", type: "new-years-day", attrs: {}}
+    type: "at",
+    time: 1798156800000,
+    event: {eci: "…", domain: "holiday", name: "christmas", data: {attrs: {}}}
   },
   {
     id: "cj2j54qpc0002vgdxdbqe2cwj",
+    type: "repeat",
     timespec: "*/1 * * * * *",
-    event: {domain: "every", type: "1second", attrs: {}}
+    event: {eci: "…", domain: "every", name: "1second", data: {attrs: {}}}
   }
 ]
 ```
 
-Note: it sorts the soonest `**at**` events to the top. And the repeat events at the end.
+### `schedule:get(<id>)`
+
+Returns the scheduled event with that id, or `null` if this ruleset has no such event.
 
 ### `schedule:history(<id>)`
 
@@ -114,13 +132,15 @@ Not yet implemented
 
 ### `schedule:remove(id)`
 
-It accepts an id for a scheduled event.  This id could come from `event:list_scheduled()` or from the postlude. It removes the scheduled event from the queue. If it fails it will throw an error. A ruleset can only remove an event that it scheduled.
+Takes the id of a scheduled event, from `schedule:list()` or from `<var>{"id"}` after `setting(<var>)`, and removes that event. Pass the id string, not the whole map. A ruleset can only remove events it scheduled; the others are left alone.
 
-```javascript
-if <some condition> then {
-  schedule:remove("cj2j54qpc0002vgdxdbqe2cwj");
-}
+```krl
+if ent:reminder_id then schedule:remove(ent:reminder_id)
 ```
+
+### `schedule:clear()`
+
+Removes every event this ruleset has scheduled on the current pico.
 
 ---
 
