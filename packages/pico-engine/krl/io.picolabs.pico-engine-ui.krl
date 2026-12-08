@@ -338,13 +338,12 @@ ruleset io.picolabs.pico-engine-ui {
   rule new {
     select when engine_ui new
     pre {
-      name = event:attrs{"name"} || ent:name
+      // no name: wrangler gives the child a generated one (not the parent's)
       backgroundColor = event:attrs{"backgroundColor"} || ent:backgroundColor
     }
     fired {
       raise wrangler event "new_child_request" attributes
         event:attrs
-          .put("name",name)
           .put("backgroundColor",backgroundColor)
     }
   }

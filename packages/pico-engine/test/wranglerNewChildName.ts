@@ -65,3 +65,56 @@ test("wrangler new_child_request names the child when no name is given", async (
     await pe.shutdown();
   }
 });
+
+test("a child added in the developer UI without a name gets a generated name, not its parent's", async (t) => {
+  const pe = await startIsolatedEngine({ autoCreateRootPico: true });
+  try {
+    const root = pe.pf.rootPicos()[0];
+    const ui = Object.values(root.channels).find((c) => c.tags.includes("ui"));
+    t.truthy(ui);
+    // name the parent, so there is a name a child could wrongly inherit
+    const parentName = "Parent";
+    await pe.pf.eventWait({
+      eci: ui!.id,
+      domain: "engine_ui",
+      name: "box",
+      data: { attrs: { name: parentName } },
+      time: 0,
+    });
+    t.is(await root.getEnt("io.picolabs.pico-engine-ui", "name"), parentName);
+    const add = async (attrs: Record<string, unknown>) => {
+      const before = root.toReadOnly().children.length;
+      await pe.pf.eventWait({
+        eci: ui!.id,
+        domain: "engine_ui",
+        name: "new",
+        data: { attrs },
+        time: 0,
+      });
+      const children = root.toReadOnly().children;
+      t.is(children.length, before + 1, "a child was created");
+      return children.slice(-1)[0];
+    };
+    const isGenerated = (n: unknown) => isGeneratedName(n) && n !== parentName;
+
+    for (const attrs of [{}, { name: "" }]) {
+      const child = await add(attrs);
+      const name = await childName(pe, child, isGenerated);
+      t.true(isGenerated(name), `generated name, got ${name}`);
+      // the UI copy follows wrangler's
+      let uiName: unknown = null;
+      for (let i = 0; i < 50 && uiName !== name; i++) {
+        uiName = await pe.pf
+          .lookupChannel(child)
+          .pico.getEnt("io.picolabs.pico-engine-ui", "name");
+        if (uiName !== name) await new Promise((r) => setTimeout(r, 100));
+      }
+      t.is(uiName, name);
+    }
+
+    const named = await add({ name: "Kitchen" });
+    t.is(await childName(pe, named, (n) => n === "Kitchen"), "Kitchen");
+  } finally {
+    await pe.shutdown();
+  }
+});

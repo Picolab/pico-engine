@@ -1,6 +1,7 @@
 # Unreleased
 
 * **HTTP** — an unknown ECI now gets 404 and a channel-policy refusal gets 403 (both were 200 with an `{error}` body). The body is unchanged, and the policy message names the event or query and the channel it was refused on (#520).
+* **Developer UI** — a child added without a name gets a generated name (as wrangler gives one, #526) instead of its parent's name. Existing engines need to flush `io.picolabs.pico-engine-ui`.
 
 # 1.10.3 - December 5, 2026
 
