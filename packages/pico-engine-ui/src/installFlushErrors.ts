@@ -65,3 +65,18 @@ export function flushFailureMessage(data: unknown): string | null {
   if (!failed) return null;
   return formatErrors(failed.errors);
 }
+
+/**
+ * A clearer message when a flush fails because the new KRL uses a module this
+ * pico doesn't have (#569). The engine reports "Dependant module not loaded:
+ * <rid>" and leaves the pico on the previous version. Null for other errors.
+ */
+export function moduleFlushFailureMessage(err: unknown): string | null {
+  const m = /Dependant module not loaded: ([^\s"]+)/.exec(String(err));
+  if (!m) return null;
+  return (
+    `Flush failed: the new version uses module ${m[1]}, which isn't ` +
+    `installed in this pico. Install ${m[1]} here first, then flush again. ` +
+    `This pico is still running the previous version.`
+  );
+}

@@ -11,6 +11,7 @@ import TabPageHeader from "../widgets/TabPageHeader";
 import {
   flushFailureMessage,
   installFailureMessage,
+  moduleFlushFailureMessage,
 } from "../../installFlushErrors";
 import RulesetDocsModal from "../schema/RulesetDocsModal";
 import { RulesetSchema } from "../../types/RulesetSchema";
@@ -167,6 +168,10 @@ const Rulesets: React.FC<Props> = ({ pico, isTabActive = true }) => {
       })
       .then((d) => {
         picoDetails.setData(d);
+      })
+      .catch((err) => {
+        const clearer = moduleFlushFailureMessage(err);
+        throw clearer ? new Error(clearer) : err;
       })
   );
 
