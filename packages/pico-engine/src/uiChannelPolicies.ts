@@ -58,6 +58,7 @@ export const UI_CHANNEL_QUERY_POLICY: QueryPolicy = {
     { rid: "io.picolabs.pico-engine-ui", name: "testingHistory" },
     { rid: "io.picolabs.pico-engine-ui", name: "testingSaved" },
     { rid: "io.picolabs.pico-engine-ui", name: "name" },
+    { rid: "io.picolabs.pico-engine-ui", name: "needsStartupLayout" },
     { rid: "io.picolabs.subscription", name: "established" },
     { rid: "io.picolabs.subscription", name: "inbound" },
     { rid: "io.picolabs.subscription", name: "outbound" },

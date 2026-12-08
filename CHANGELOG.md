@@ -1,3 +1,7 @@
+# Unreleased
+
+* **Fix** — on restart, the root pico's `engine started` no longer fails once it has a child: the developer UI channel now allows the `needsStartupLayout` query its startup layout rule makes. The rules after it (child layout, UI channel backfill, and others) run again. Flush `io.picolabs.pico-engine-ui` in existing picos (bundled rulesets also reload on restart).
+
 # 1.10.4 - December 7, 2026
 
 * **Upgrade** — flush `io.picolabs.wrangler` and `io.picolabs.pico-engine-ui` in existing picos to get the wrangler and developer UI fixes below. See [1.10.4 release notes](docs/release/1.10.4.md).

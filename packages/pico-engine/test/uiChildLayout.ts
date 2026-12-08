@@ -219,6 +219,54 @@ test("engine restart preserves saved child positions", async (t) => {
   t.is(childAfterRestart.height, custom.height);
 });
 
+// spread_children_on_startup asks each child's UI needsStartupLayout over the
+// child's UI channel. When that query wasn't on the UI channel policy, the
+// root's engine:started failed on every restart once it had a child, and the
+// rules after it never ran.
+test("engine:started on a root with a child finishes without a policy error", async (t) => {
+  const pe = await startIsolatedEngine({ webauthn: fakeAuthenticator() });
+  const reg = await pe.auth.registerNewAccountOptions({ displayName: "Owner" });
+  const verified = await pe.auth.registerNewAccountVerify({
+    ceremonyId: reg.ceremonyId,
+    response: { id: "cred-owner" } as any,
+  });
+  const rootUi = verified.uiECI;
+
+  await pe.pf.eventWait({
+    eci: rootUi,
+    domain: "engine_ui",
+    name: "new",
+    data: { attrs: { name: "Alpha" } },
+    time: 0,
+  });
+  const rootBox = await pe.pf.query({
+    eci: rootUi,
+    rid: "io.picolabs.pico-engine-ui",
+    name: "box",
+  });
+  const childUi = rootBox.children[0];
+  t.truthy(childUi);
+
+  t.is(
+    await pe.pf.query({
+      eci: childUi,
+      rid: "io.picolabs.pico-engine-ui",
+      name: "needsStartupLayout",
+    }),
+    false
+  );
+
+  await t.notThrowsAsync(
+    pe.pf.eventWait({
+      eci: rootUi,
+      domain: "engine",
+      name: "started",
+      data: { attrs: {} },
+      time: 0,
+    })
+  );
+});
+
 test("pico-engine-ui ruleset compiles after layout changes", async (t) => {
   const pe = await startIsolatedEngine({ webauthn: fakeAuthenticator() });
   const url = toFileUrl(

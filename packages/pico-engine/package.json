@@ -54,6 +54,7 @@
     "dev:api": "onchange -i -k dist/ -- node dist/cli.js",
     "test": "ava reset-cache && ava --serial --timeout=3m",
     "test:pico-name": "ava reset-cache && ava --serial ./test/picoNameSingleSource.ts --timeout=3m",
+    "test:ui-child-layout": "ava reset-cache && ava --serial ./test/uiChildLayout.ts --timeout=3m",
     "test:auth": "ava reset-cache && ava --serial ./test/auth.ts --timeout=2m",
     "test:oauth": "ava reset-cache && ava --serial ./test/oauth.ts --timeout=2m",
     "test:oauth-discovery": "ava reset-cache && ava --serial ./test/oauthDiscovery.ts --timeout=2m",
