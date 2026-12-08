@@ -1,5 +1,6 @@
 # Unreleased
 
+* **Wrangler** — wrangler has its own setup event, `wrangler pico_setup`: a pico's root identity, `discovery` channel and DIDComm trust-ping routes no longer depend on the developer UI's `engine_ui setup`. Wrangler raises it in every new child (and import) from `pico_created`, and the engine raises it for the root. Flush `io.picolabs.wrangler` in existing picos; picos that already exist were set up when they were created and need nothing else (#575, see `docs/design/wrangler-primary.md`).
 * **Fix** — on restart, the root pico's `engine started` no longer fails once it has a child: the developer UI channel now allows the `needsStartupLayout` query its startup layout rule makes. The rules after it (child layout, UI channel backfill, and others) run again. Flush `io.picolabs.pico-engine-ui` in existing picos (bundled rulesets also reload on restart).
 
 # 1.10.4 - December 7, 2026

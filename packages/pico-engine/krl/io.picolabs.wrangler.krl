@@ -838,6 +838,9 @@ ruleset io.picolabs.wrangler {
       ent:eci := event:eci
       raise wrangler event "pico_initialized"
         attributes event:attrs.put("eci",event:eci)
+      // wrangler's own setup (identity guard, discovery channel, DIDComm routes);
+      // the engine raises it for the root (provisionRoot), see docs/design/wrangler-primary.md
+      raise wrangler event "pico_setup"
     }
   }
 
@@ -860,7 +863,7 @@ ruleset io.picolabs.wrangler {
   // this pico is the primary pico
 
   rule pico_root_created {
-    select when engine_ui setup
+    select when wrangler pico_setup
     if ent:id.isnull() && ent:parent_eci.isnull() then noop()
     fired {
       ent:id := ctx:picoId
@@ -950,7 +953,7 @@ ruleset io.picolabs.wrangler {
   }
 
   rule ensure_discovery_channel_on_setup {
-    select when engine_ui setup
+    select when wrangler pico_setup
     pre {
       existing = discoveryChannel()
     }
@@ -1007,7 +1010,7 @@ ruleset io.picolabs.wrangler {
   // ---- DIDComm ingress (folded from io.picolabs.did-o, Layer 2) ----
 
   rule didcomm_init_routes_on_setup {
-    select when engine_ui setup
+    select when wrangler pico_setup
     pre {
       ping = dido:addRoute("https://didcomm.org/trust_ping/2.0/ping", "dido", "receive_trust_ping")
       ping_response = dido:addRoute("https://didcomm.org/trust_ping/2.0/ping_response", "dido", "receive_trust_ping_response")

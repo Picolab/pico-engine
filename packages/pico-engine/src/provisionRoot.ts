@@ -46,6 +46,14 @@ export function uiECIForPico(pico: Pico): string | null {
   return chann ? chann.id : null;
 }
 
+/** The pico's system,self family channel (its id is the pico's id). */
+function selfECIForPico(pico: Pico): string {
+  const self = pico
+    .toReadOnly()
+    .channels.find((c) => uiChannelKey(c.tags) === "self,system");
+  return self ? self.id : pico.id;
+}
+
 async function forEachLoadedPico(
   pf: PicoFramework,
   fn: (pico: Pico) => Promise<void>
@@ -97,6 +105,21 @@ export async function provisionRoot(
     const { ruleset } = await core.rsRegistry.flush(url);
     await root.install(ruleset, { url, config: {} });
   }
+
+  // Wrangler's own setup (root identity, discovery channel, DIDComm routes).
+  // Children get it from wrangler itself (pico_created); the root gets it here,
+  // on its system,self family channel, which only the root itself may use.
+  // See docs/design/wrangler-primary.md.
+  await pf.eventWait(
+    {
+      eci: selfECIForPico(root),
+      domain: "wrangler",
+      name: "pico_setup",
+      data: { attrs: {} },
+      time: 0,
+    },
+    root.id
+  );
 
   let uiChannel = root
     .toReadOnly()
