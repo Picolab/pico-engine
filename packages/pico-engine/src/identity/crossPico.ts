@@ -151,16 +151,22 @@ export async function crossPicoEvent(
   ) {
     const rxEci = await resolveRecipientRxEci(deps, to, subscriptionId);
     if (rxEci) {
-      return deps.pf.eventWait(
-        {
-          eci: rxEci,
-          domain: event.domain,
-          name: event.name,
-          data: { attrs },
-          time: 0,
-        },
-        fromPicoId
-      );
+      const localEvent = {
+        eci: rxEci,
+        domain: event.domain,
+        name: event.name,
+        data: { attrs },
+        time: 0,
+      };
+      if (isRemovalNotification(event.name)) {
+        // Queue removal notices; don't wait on the other pico. The sender may
+        // be cancelling while an ancestor waits on it (wrangler deletion,
+        // #511), and waiting on that ancestor would deadlock both queues
+        // (same pattern as E2 in docs/design/engine-hang-postmortem-2026-10.md).
+        const eid = await deps.pf.event(localEvent, fromPicoId);
+        return { eid, responses: [] };
+      }
+      return deps.pf.eventWait(localEvent, fromPicoId);
     }
   }
 

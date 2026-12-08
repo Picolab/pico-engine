@@ -50,6 +50,15 @@
 | **Fix** | `skyIntro.ts`: queue `sky_intro_response` with **`pf.event`** (fire-and-forget), not `eventWait`. Test: `skyIntro.ts` “autoAccept does not deadlock Tx pico”. |
 | **Scope** | Single-pico queue; can **block UI** if that pico is on the critical path. |
 
+### E2b — Layer 2 removal notice during pico deletion (#511; fixed in engine before it shipped)
+
+| | |
+|---|---|
+| **Symptom** | Deleting a child that has a **Layer 2** relationship with its parent (or with another pico in the subtree) never returned; the parent stopped answering queries. Found while building #511, not seen in the field. |
+| **Cause** | Wrangler's `deleteOneChild` now waits (`ctx:eventQuery`) on the child's `prepare_for_deletion`, which cancels its relationships. Layer 2 cancellation sends its removal notice with `dido:crossPicoEvent`, which for a **local** pico used **`eventWait`** — on the parent, whose queue is busy waiting on the child. Same-queue deadlock, as in E2. Classic relationships use `event:send` and were unaffected. |
+| **Fix** | `crossPico.ts`: for local dispatch, the removal notices (`established_removal`, `inbound_removal`, `outbound_removal`) are queued with **`pf.event`**, not waited on. Every other cross-pico event still uses `eventWait`. Test: `deleteCancelsRelationships.ts` “Layer 2 relationships to its parent and child”. |
+| **Scope** | Any synchronous wait down the tree (parent waits on child) plus a synchronous wait back up (child waits on an ancestor) wedges both picos. Keep notices to other picos fire-and-forget when the sender may be inside such a wait. |
+
 ### E3 — Manifold `subscription_added` on well-known Rx (manifold-api; fixed)
 
 | | |

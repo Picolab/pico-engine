@@ -58,6 +58,8 @@ raise wrangler event "child_deletion_request" attributes {"eci": child{"eci"}}
 
 The child and all its descendants are deleted, and Wrangler raises `wrangler:child_deleted` in the parent with the same attributes.
 
+Before deleting, Wrangler has the child and each of its descendants cancel all their relationships (established, inbound pending, and outbound pending), the same as `wrangler:cancel_subscriptions`. The other picos are notified and remove their ends, so nothing is left holding a relationship to a pico that's gone. The **Delete** button in the developer UI goes through the same path. A pico raises `wrangler:prepare_for_deletion` in its children for this; rulesets don't need to raise it themselves. On an engine upgraded from an earlier version, flush `io.picolabs.wrangler` and `io.picolabs.pico-engine-ui` to get this behavior.
+
 A pico can ask to be deleted by raising `wrangler:ready_for_deletion`. Wrangler sends its parent the `child_deletion_request` for it. Finish any work in progress and release what the pico holds first.
 
 There's no undo. When a pico is deleted, its state, channels, and relationships are gone.
@@ -74,6 +76,7 @@ Events Wrangler selects:
 | `wrangler:pico_created` | Wrangler, to the new child (not for rulesets) | Those of the request |
 | `wrangler:child_deletion_request` | The developer UI, a ruleset, or Wrangler on a child | `eci`, the family channel to the child |
 | `wrangler:ready_for_deletion` | A ruleset on the pico to delete | None |
+| `wrangler:prepare_for_deletion` | Wrangler in the parent, before deleting a pico (not for rulesets) | None |
 | `wrangler:name_changed` | A ruleset | `name` |
 
 Events Wrangler raises:

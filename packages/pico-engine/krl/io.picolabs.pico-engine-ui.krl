@@ -333,9 +333,12 @@ ruleset io.picolabs.pico-engine-ui {
         })
         .head()
     }
-    ctx:delPico(delEci)
-    always {
-      clear ent:child_ui_ecis{delEci} if delEci
+    if delEci then noop()
+    fired {
+      // wrangler cancels the subtree's relationships before deleting it
+      raise wrangler event "child_deletion_request"
+        attributes {"eci": delEci}
+      clear ent:child_ui_ecis{delEci}
     }
   }
   rule install {

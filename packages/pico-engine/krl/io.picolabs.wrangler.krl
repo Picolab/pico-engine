@@ -884,16 +884,54 @@ ruleset io.picolabs.wrangler {
   
   //-------------------- PARENT PERSPECTIVE  ----------------------
   /**
-   * Delete a child pico and all of its descendants. Raises wrangler:child_deleted.
+   * Delete a child pico and all of its descendants. First the child and each of
+   * its descendants cancel their relationships, notifying the other picos (see
+   * wrangler:prepare_for_deletion). Raises wrangler:child_deleted.
    * @attr eci String "the child's family-channel ECI (from children())"
    * @example "by eci" { "eci": "<child family eci>" }
    */
   rule deleteOneChild {
     select when wrangler child_deletion_request
       eci re#^(.+)$# setting(eci)
-    ctx:delPico(eci)
+    every {
+      ctx:eventQuery(
+        eci=eci,
+        domain="wrangler",
+        name="prepare_for_deletion",
+        rid=meta:rid,
+        queryName="name"
+      )
+      ctx:delPico(eci)
+    }
     fired {
       raise wrangler event "child_deleted"
+        attributes event:attrs
+    }
+  }
+
+    //-------------------- PICO BEING DELETED  ----------------------
+
+  // Sent by the parent (deleteOneChild) before it deletes this pico. Each child
+  // prepares first; the parent waits for it, so the whole subtree is done
+  // before this pico's own event finishes.
+  rule prepare_children_for_deletion {
+    select when wrangler prepare_for_deletion
+    foreach ctx:children setting(childEci)
+    ctx:eventQuery(
+      eci=childEci,
+      domain="wrangler",
+      name="prepare_for_deletion",
+      rid=meta:rid,
+      queryName="name"
+    )
+  }
+
+  // Cancel this pico's relationships (io.picolabs.subscription), notifying the
+  // other picos. Harmless when that ruleset isn't installed.
+  rule prepare_for_deletion {
+    select when wrangler prepare_for_deletion
+    always {
+      raise wrangler event "cleanup_relationships"
         attributes event:attrs
     }
   }

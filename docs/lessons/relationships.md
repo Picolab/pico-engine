@@ -500,7 +500,7 @@ rule drop_a_class {
 
 The prelude finds the relationship for that section. `filter` keeps the map entries whose value is the section id, `keys()` turns the remaining map into an array of its keys, and `head()` takes the first, or `null` if there's none. If there is one, the postlude removes it from `ent:classes` and asks Wrangler to cancel. The rule in `io.picolabs.subscription` removes both ends. You can see the same with the **Delete relationship** button in the Relationships tab.
 
-To remove every relationship at once, for example before deleting a pico, raise `wrangler:cancel_subscriptions`.
+To remove every relationship at once, raise `wrangler:cancel_subscriptions`. You don't need to before deleting a pico: deleting a pico first cancels the relationships of it and its descendants, and the other picos remove their ends. On an engine upgraded from an earlier version, flush `io.picolabs.wrangler` and `io.picolabs.pico-engine-ui` to get that. A pico that was deleted before then may have left relationships behind on the picos it was related to; cancel those from the surviving side, with `wrangler:relationship_cancellation` and the relationship's `Id`, or with **Delete relationship** in the Relationships tab.
 
 ## Use DIDs instead of a well-known ECI
 
