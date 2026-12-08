@@ -104,10 +104,14 @@ async function bootstrapImportChildSync(
   options?: CreateImportChildOptions,
   onPicoCreated?: PicoCreatedHook
 ): Promise<{ familyEci: string; child: Pico }> {
-  const ui = await rulesetFromParent(parent, ENGINE_UI_RID, rsRegistry);
+  // The developer UI is optional (#575): the import gets it when the parent has
+  // it. Wrangler goes in first, since the UI uses it as a module.
+  const ui = parent.rulesets[ENGINE_UI_RID]?.config?.url
+    ? await rulesetFromParent(parent, ENGINE_UI_RID, rsRegistry)
+    : null;
   const wrangler = await rulesetFromParent(parent, WRANGLER_RID, rsRegistry);
   const familyEci = await parent.newPico({
-    rulesets: [ui, wrangler],
+    rulesets: ui ? [wrangler, ui] : [wrangler],
   });
   const child = pf.getPico(familyEci);
   if (!child) {
@@ -116,10 +120,6 @@ async function bootstrapImportChildSync(
   if (onPicoCreated) {
     await onPicoCreated(child.id, { isRoot: false, parentPicoId: parent.id });
   }
-
-  const parentUi = parent.toReadOnly().channels.find(
-    (c) => [...c.tags].sort().join(",") === "engine,ui"
-  );
 
   await pf.eventWait(
     {
@@ -139,35 +139,9 @@ async function bootstrapImportChildSync(
     child
   );
 
-  const uiEci = await pf.eventQuery(
-    {
-      eci: familyEci,
-      domain: "engine_ui",
-      name: "setup",
-      data: { attrs: {} },
-      time: Date.now(),
-    },
-    {
-      eci: familyEci,
-      rid: ENGINE_UI_RID,
-      name: "uiECI",
-      args: {},
-    },
-    parent.id
-  );
-
-  await pf.event({
-    eci: uiEci,
-    domain: "engine_ui",
-    name: "box",
-    data: {
-      attrs: {
-        name: name || "imported",
-        parentUiEci: parentUi?.id,
-      },
-    },
-    time: Date.now(),
-  });
+  const uiEci: string | undefined = ui
+    ? await setUpImportChildUi(pf, parent, familyEci)
+    : undefined;
 
   const newChildCreated = {
     domain: "wrangler" as const,
@@ -186,13 +160,48 @@ async function bootstrapImportChildSync(
       attrs: {
         name: name || "imported",
         eci: familyEci,
-        uiEci,
+        ...(uiEci ? { uiEci } : {}),
       },
     },
     time: Date.now(),
   });
 
   return { familyEci, child };
+}
+
+/** engine_ui setup on the imported child, then its box (no name: the UI shows wrangler's). */
+async function setUpImportChildUi(
+  pf: PicoFramework,
+  parent: Pico,
+  familyEci: string
+): Promise<string> {
+  const parentUi = parent.toReadOnly().channels.find(
+    (c) => [...c.tags].sort().join(",") === "engine,ui"
+  );
+  const uiEci = await pf.eventQuery(
+    {
+      eci: familyEci,
+      domain: "engine_ui",
+      name: "setup",
+      data: { attrs: {} },
+      time: Date.now(),
+    },
+    {
+      eci: familyEci,
+      rid: ENGINE_UI_RID,
+      name: "uiECI",
+      args: {},
+    },
+    parent.id
+  );
+  await pf.event({
+    eci: uiEci,
+    domain: "engine_ui",
+    name: "box",
+    data: { attrs: { parentUiEci: parentUi?.id } },
+    time: Date.now(),
+  });
+  return uiEci;
 }
 
 function parentIsHandlingEvent(parent: Pico): boolean {

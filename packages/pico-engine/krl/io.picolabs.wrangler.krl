@@ -536,34 +536,17 @@ ruleset io.picolabs.wrangler {
     }
 
     // OS bootstrap for a new child (shared by events and import queries).
-    bootstrapNewChild = defaction(name, passthroughAttrs) {
-      attrs = passthroughAttrs.defaultsTo({})
-      policyCeiling = attrs{"policyCeiling"}
-      engine_ui_rid = "io.picolabs.pico-engine-ui"
-      engine_ui_ruleset = function(){
-        the_ruleset = ctx:rulesets
-          .filter(function(r){r.get("rid")==engine_ui_rid})
-          .head();
-        { "url":the_ruleset.get("url"),
-          "config":the_ruleset.get("config")
-        }
-      }
-      parentUiEci = ctx:channels
-        .filter(function(c){c["tags"].sort().join(",") == "engine,ui"})
-        .map(function(c){c["id"]})
-        .head()
-      childBoxAttrs = {
-        "name": name,
-        "parentUiEci": parentUiEci
-      }
-      boxAttrs = attrs{"backgroundColor"}.match(re#^\#[0-9A-F]{6}$#i)
-        => childBoxAttrs.put("backgroundColor", attrs{"backgroundColor"})
-        | childBoxAttrs
+    // The developer UI is optional (#575, docs/design/wrangler-primary.md §2):
+    // the child gets it when install_ui says so, or, with install_ui omitted,
+    // when this (the parent) pico has it. Wrangler goes in first: the UI uses it
+    // as a module.
+    engine_ui_rid = "io.picolabs.pico-engine-ui"
+    bootstrapChildWithUi = defaction(uiRuleset, policyCeiling, attrs, boxAttrs) {
       every {
         ctx:newPico(
           rulesets=[
-            engine_ui_ruleset(),
-            { "url": ctx:rid_url, "config": {} }
+            { "url": ctx:rid_url, "config": {} },
+            uiRuleset
           ],
           policyCeiling=policyCeiling
         ) setting(newEci)
@@ -588,6 +571,56 @@ ruleset io.picolabs.wrangler {
         )
       }
       return {"eci": newEci, "uiEci": newUiECI}
+    }
+    bootstrapChildWithoutUi = defaction(policyCeiling, attrs) {
+      every {
+        ctx:newPico(
+          rulesets=[
+            { "url": ctx:rid_url, "config": {} }
+          ],
+          policyCeiling=policyCeiling
+        ) setting(newEci)
+        ctx:event(
+          eci=newEci,
+          domain="wrangler",
+          name="pico_created",
+          attrs=attrs
+        )
+      }
+      return {"eci": newEci}
+    }
+    bootstrapNewChild = defaction(name, passthroughAttrs) {
+      attrs = passthroughAttrs.defaultsTo({})
+      policyCeiling = attrs{"policyCeiling"}
+      parentUi = ctx:rulesets
+        .filter(function(r){r.get("rid")==engine_ui_rid})
+        .head()
+      requestedUi = attrs{"install_ui"}
+      installUi = requestedUi.isnull()
+        => (parentUi => true | false)
+        | (requestedUi == true || requestedUi == "true")
+      ridUrlParts = ctx:rid_url.split("/")
+      uiRuleset = parentUi
+        => { "url": parentUi.get("url"), "config": parentUi.get("config") }
+        | { "url": ridUrlParts.splice(ridUrlParts.length()-1,1,engine_ui_rid+".krl").join("/"),
+            "config": {} }
+      parentUiEci = ctx:channels
+        .filter(function(c){c["tags"].sort().join(",") == "engine,ui"})
+        .map(function(c){c["id"]})
+        .head()
+      // no name: the child's UI shows wrangler's name (set by pico_created)
+      childBoxAttrs = {
+        "parentUiEci": parentUiEci
+      }
+      boxAttrs = attrs{"backgroundColor"}.match(re#^\#[0-9A-F]{6}$#i)
+        => childBoxAttrs.put("backgroundColor", attrs{"backgroundColor"})
+        | childBoxAttrs
+      uiMode = installUi => "with_ui" | "without_ui"
+      choose uiMode {
+        with_ui => bootstrapChildWithUi(uiRuleset, policyCeiling, attrs, boxAttrs) setting(withUi)
+        without_ui => bootstrapChildWithoutUi(policyCeiling, attrs) setting(withoutUi)
+      }
+      return withUi || withoutUi
     }
   
   }
@@ -787,15 +820,18 @@ ruleset io.picolabs.wrangler {
 
   /**
    * Create a child pico with wrangler, PDS, and relationships installed. Raises
-   * wrangler:new_child_created here with the child's family-channel eci and uiEci.
+   * wrangler:new_child_created here with the child's family-channel eci, and uiEci when
+   * the child has the developer UI.
    * Other attrs are passed to the child, and come back to this pico in
    * wrangler:child_initialized once the child is set up (Manifold uses this, e.g.
    * event_name, to tell its creations apart).
    * @attr name String optional "name for the child; a random word if omitted or empty"
    * @attr backgroundColor String optional "developer UI color, e.g. #87cefa"
+   * @attr install_ui Boolean optional "install the developer UI in the child; omitted, the child gets it when this pico has it"
    * @attr policyCeiling Map optional "max channel policy for the child pico; must not exceed parent ceiling"
    * @example "named" { "name": "<name>" }
    * @example "with color" { "name": "<name>", "backgroundColor": "#ffb347" }
+   * @example "without the developer UI" { "name": "<name>", "install_ui": false }
    */
   rule createChild {
     select when wrangler new_child_request

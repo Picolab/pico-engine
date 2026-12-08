@@ -3,6 +3,7 @@ ruleset io.picolabs.pico-engine-ui {
     version "0.0.0"
     name "pico-engine-ui"
     description "This is the only ruleset the pico-engine-ui.js needs to operate"
+    use module io.picolabs.wrangler alias wrangler
     shares box, uiECI, pico, logs, testingECI, testingHistory, testingSaved, name, needsStartupLayout
   }
   global {
@@ -56,11 +57,13 @@ ruleset io.picolabs.pico-engine-ui {
       ent:testing_saved{rid}.defaultsTo([])
     }
     /**
-     * This pico's display name in the developer UI ("Pico" if never set).
+     * This pico's display name in the developer UI: wrangler's name, so a child
+     * created without a name in its box, or a reinstalled UI, shows the right one
+     * ("Pico" if never set).
      * @returns String
      */
     name = function(){
-      ent:name || "Pico"
+      wrangler:name() || ent:name || "Pico"
     }
     needsStartupLayout = function(){
       ent:x.isnull() && ent:y.isnull()
@@ -274,7 +277,8 @@ ruleset io.picolabs.pico-engine-ui {
         }
       )
     always {
-      ent:child_ui_ecis{[familyEci]} := uiEci
+      // "" for a child without the developer UI, so nothing queries its UI (#575)
+      ent:child_ui_ecis{[familyEci]} := uiEci || ""
     }
   }
   rule spread_children_on_startup {

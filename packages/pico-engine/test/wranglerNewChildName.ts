@@ -6,6 +6,7 @@
 
 import test from "ava";
 import { startIsolatedEngine } from "./helpers/isolatedEngine";
+import { uiECIForPico } from "../src/provisionRoot";
 
 /**
  * Poll the child's ent:name until `done` accepts it; return the last value
@@ -101,15 +102,15 @@ test("a child added in the developer UI without a name gets a generated name, no
       const child = await add(attrs);
       const name = await childName(pe, child, isGenerated);
       t.true(isGenerated(name), `generated name, got ${name}`);
-      // the UI copy follows wrangler's
-      let uiName: unknown = null;
-      for (let i = 0; i < 50 && uiName !== name; i++) {
-        uiName = await pe.pf
-          .lookupChannel(child)
-          .pico.getEnt("io.picolabs.pico-engine-ui", "name");
-        if (uiName !== name) await new Promise((r) => setTimeout(r, 100));
-      }
-      t.is(uiName, name);
+      // the developer UI shows wrangler's name
+      const childUi = uiECIForPico(pe.pf.lookupChannel(child).pico);
+      t.truthy(childUi);
+      const box = await pe.pf.query({
+        eci: childUi!,
+        rid: "io.picolabs.pico-engine-ui",
+        name: "box",
+      });
+      t.is(box.name, name);
     }
 
     const named = await add({ name: "Kitchen" });

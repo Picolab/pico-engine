@@ -269,6 +269,10 @@ test("engine:started on a root with a child finishes without a policy error", as
 
 test("pico-engine-ui ruleset compiles after layout changes", async (t) => {
   const pe = await startIsolatedEngine({ webauthn: fakeAuthenticator() });
+  // the UI uses wrangler as a module, so wrangler is loaded first (as provisionRoot does)
+  await pe.rsRegistry.flush(
+    toFileUrl(path.resolve(__dirname, "../krl/io.picolabs.wrangler.krl"))
+  );
   const url = toFileUrl(
     path.resolve(__dirname, "../krl/io.picolabs.pico-engine-ui.krl")
   );

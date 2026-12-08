@@ -8,8 +8,10 @@ import { toFileUrl } from "./utils/toFileUrl";
  * even when the pico was provisioned from a different absolute file:// path.
  */
 export const BUNDLED_KRL_FILES = [
-  "io.picolabs.pico-engine-ui.krl",
+  // wrangler first: the others use it as a module, and a ruleset's modules must
+  // be installed before it is (provisionRoot installs these in this order)
   "io.picolabs.wrangler.krl",
+  "io.picolabs.pico-engine-ui.krl",
   "io.picolabs.subscription.krl",
   "io.picolabs.pds.krl",
 ];
