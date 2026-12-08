@@ -7461,19 +7461,29 @@ Raise `wrangler:new_child_request` in the pico that will be the parent, with a `
 raise wrangler event "new_child_request" attributes {"name": "Kitchen", "task_id": "42"}
 ```
 
-Wrangler's `createChild` rule creates the child pico with the developer UI ruleset and Wrangler installed, then sends the child three events in order:
+Wrangler's `createChild` rule creates the child pico with Wrangler installed and, when the child gets it, the developer UI ruleset (`io.picolabs.pico-engine-ui`). The optional `install_ui` attribute decides: `true` installs the UI, `false` leaves it out, and when it's omitted the child gets the UI if its parent has it. Wrangler then sends the child these events in order:
 
-1. `engine_ui:setup`: the developer UI ruleset creates the channel the UI uses for this pico.
-2. `wrangler:pico_created`: Wrangler on the child records its name, parent, and id, and installs `io.picolabs.pds` and `io.picolabs.subscription`.
-3. `engine_ui:box`: the UI ruleset stores the name and color the developer UI shows.
+1. `engine_ui:setup` (only with the UI): the developer UI ruleset creates the channel the UI uses for this pico.
+2. `wrangler:pico_created`: Wrangler on the child records its name, parent, and id, installs `io.picolabs.pds` and `io.picolabs.subscription`, and raises `wrangler:pico_setup`, which creates its `discovery` channel and DIDComm routes.
+3. `engine_ui:box` (only with the UI): the UI ruleset stores the color and position the developer UI shows. The UI shows Wrangler's name.
 
-Then, in the parent, Wrangler raises `wrangler:new_child_created`, with the child's family channel (`eci`) and its UI channel (`uiEci`). When the child has finished setting up, it raises `wrangler:pico_initialized` for itself and sends `wrangler:child_initialized` to its parent.
+```krl
+raise wrangler event "new_child_request" attributes {"name": "Sensor", "install_ui": false}
+```
+
+Then, in the parent, Wrangler raises `wrangler:new_child_created`, with the child's family channel (`eci`) and, when the child has the UI, its UI channel (`uiEci`). When the child has finished setting up, it raises `wrangler:pico_initialized` for itself and sends `wrangler:child_initialized` to its parent.
 
 Any other attributes on the request (`task_id` above) are passed through: they arrive on the child with `pico_created`, and come back to the parent with `new_child_created` and `child_initialized`. That's how a parent tells its new children apart. On the parent, `child_initialized` selects a rule with a `where` on its own attribute, and gets the child's `eci` to send it more events, such as an `install_ruleset_request`. See the [Child pico tasks](/cookbook/child_tasks/) demo.
 
 `new_child_request` also takes an optional `policyCeiling`: a map that limits the channel policies the child may ever have. It can't exceed the parent's own ceiling.
 
 The developer UI's **About** tab creates children the same way: it sends `engine_ui:new`, which raises `wrangler:new_child_request`.
+
+### Picos without the developer UI
+
+Wrangler is the pico OS; the developer UI ruleset is optional. A pico without it still has its channels, rulesets, name, relationships, and children: everything Wrangler does works the same. It just doesn't appear on the developer UI's Picos page, and its own children are created without the UI unless the request says `install_ui: true`.
+
+To remove the UI from a pico, uninstall `io.picolabs.pico-engine-ui` there (`wrangler:uninstall_ruleset_request` with that `rid`, or the **Rulesets** tab). It stays uninstalled when the engine restarts, and from the next restart the parent's Picos page no longer shows a box for it. The root pico always keeps the UI: the engine serves the developer UI from it.
 
 ### While a pico exists
 
@@ -7511,7 +7521,7 @@ Events Wrangler selects:
 
 | Event | Sent by | Attributes |
 |-------|---------|------------|
-| `wrangler:new_child_request` | The developer UI or a ruleset | `name` (a random word if omitted); optional `backgroundColor`, `policyCeiling`, and any others to pass through |
+| `wrangler:new_child_request` | The developer UI or a ruleset | `name` (a random word if omitted); optional `backgroundColor`, `install_ui`, `policyCeiling`, and any others to pass through |
 | `wrangler:pico_created` | Wrangler, to the new child (not for rulesets) | Those of the request |
 | `wrangler:child_deletion_request` | The developer UI, a ruleset, or Wrangler on a child | `eci`, the family channel to the child |
 | `wrangler:ready_for_deletion` | A ruleset on the pico to delete | None |

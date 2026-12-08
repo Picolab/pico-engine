@@ -60,6 +60,6 @@ Named Testing-tab requests kept on this pico, keyed by ruleset rid.
 
 ### `name()` → String
 
-This pico's display name in the developer UI ("Pico" if never set).
+This pico's display name in the developer UI: wrangler's name, so a child created without a name in its box, or a reinstalled UI, shows the right one ("Pico" if never set).
 
 **Call:** `GET /sky/query/<eci>/io.picolabs.pico-engine-ui/name`, or `<alias>:name()` from KRL with `use module io.picolabs.pico-engine-ui alias <alias>`

@@ -222,21 +222,23 @@ select when wrangler channel_update_request
 
 ### `wrangler:new_child_request`
 
-Create a child pico with wrangler, PDS, and relationships installed. Raises wrangler:new_child_created here with the child's family-channel eci and uiEci. Other attrs are passed to the child, and come back to this pico in wrangler:child_initialized once the child is set up (Manifold uses this, e.g. event_name, to tell its creations apart).
+Create a child pico with wrangler, PDS, and relationships installed. Raises wrangler:new_child_created here with the child's family-channel eci, and uiEci when the child has the developer UI. Other attrs are passed to the child, and come back to this pico in wrangler:child_initialized once the child is set up (Manifold uses this, e.g. event_name, to tell its creations apart).
 
-**Send:** `wrangler:new_child_request` with `name` matches `re#.+#` and `backgroundColor` (if given) matches `re#.*#`  
+**Send:** `wrangler:new_child_request` with `backgroundColor` (if given) matches `re#.*#`  
 **Rule:** `createChild`
 
 | Attribute | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `name` | String | yes | name for the child |
+| `name` | String | no | name for the child; a random word if omitted or empty |
 | `backgroundColor` | String | no | developer UI color, e.g. #87cefa |
+| `install_ui` | Boolean | no | install the developer UI in the child; omitted, the child gets it when this pico has it |
 | `policyCeiling` | Map | no | max channel policy for the child pico; must not exceed parent ceiling |
 
 **Examples:**
 
 - **named:** `{"name":"<name>"}`
 - **with color:** `{"name":"<name>","backgroundColor":"#ffb347"}`
+- **without the developer UI:** `{"name":"<name>","install_ui":false}`
 
 **Acts when:** always, once selected
 
@@ -247,9 +249,7 @@ Create a child pico with wrangler, PDS, and relationships installed. Raises wran
 <details><summary>Select expression</summary>
 
 ```krl
-select when wrangler new_child_request
-        name re#.+#
-        backgroundColor re#.*#
+select when wrangler new_child_request backgroundColor re#.*#
 ```
 
 </details>
@@ -277,7 +277,7 @@ select when wrangler name_changed name re#(.+)# setting(name)
 
 ### `wrangler:child_deletion_request`
 
-Delete a child pico and all of its descendants. Raises wrangler:child_deleted.
+Delete a child pico and all of its descendants. First the child and each of its descendants cancel their relationships, notifying the other picos (see wrangler:prepare_for_deletion). Raises wrangler:child_deleted.
 
 **Send:** `wrangler:child_deletion_request` with `eci` matches `re#^(.+)$#`  
 **Rule:** `deleteOneChild`
@@ -336,7 +336,7 @@ select when wrangler set_public_intro
 
 ### `channels(tags)` → Array
 
-This pico's channels, with their tags and event and query policies. With tags, only channels whose tags are exactly those (order and case don't matter).
+This pico's channels, with their tags and event and query policies. With tags, only channels whose tags are exactly those (order and case don't matter). Tags are normalized as when a channel is created, so "io.picolabs.foo" finds a channel tagged "io-picolabs-foo".
 
 | Parameter | Type | Required | Default | Description |
 |-----------|------|----------|---------|-------------|
