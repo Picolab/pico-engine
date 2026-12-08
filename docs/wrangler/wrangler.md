@@ -46,7 +46,7 @@ The developer UI's **About** tab creates children the same way: it sends `engine
 | `name()`, `id()` | This pico's name and id |
 | `myDid()`, `publicIntro()` | This pico's portable `did:webvh`, and whether it accepts introductions on it. See [Relationships](/wrangler/relationships) |
 
-`wrangler:name_changed` with a `name` changes the pico's name.
+`name()` is the pico's name, and wrangler is where it lives. To rename a pico, raise the event in that pico: `raise wrangler event "name_changed" attributes {"name": "<new name>"}`. The developer UI shows and edits that same name: renaming in the UI raises `wrangler:name_changed` for you, and a rename from a ruleset shows up in the UI.
 
 ### Deleting a pico
 

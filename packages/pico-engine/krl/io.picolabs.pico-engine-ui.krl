@@ -142,6 +142,7 @@ ruleset io.picolabs.pico-engine-ui {
           { "domain": "wrangler", "name": "child_deleted" },
           { "domain": "wrangler", "name": "new_child_request" },
           { "domain": "wrangler", "name": "new_child_created" },
+          { "domain": "wrangler", "name": "name_changed" },
           { "domain": "wrangler", "name": "install_ruleset_request" },
           { "domain": "wrangler", "name": "new_channel_request" },
           { "domain": "pds", "name": "add_settings" }
@@ -213,9 +214,33 @@ ruleset io.picolabs.pico-engine-ui {
       ent:y := event:attrs{"y"}.as("Number") if not event:attrs{"y"}.isnull()
       ent:width := event:attrs{"width"}.as("Number") if not event:attrs{"width"}.isnull()
       ent:height := event:attrs{"height"}.as("Number") if not event:attrs{"height"}.isnull()
-      ent:name := event:attrs{"name"}.as("String") if event:attrs{"name"}
+      // the name belongs to wrangler; the name_changed rule below updates our copy
+      raise wrangler event "name_changed"
+        attributes {"name": event:attrs{"name"}.as("String")}
+        if event:attrs{"name"}
       ent:backgroundColor := event:attrs{"backgroundColor"}.validateColor() if event:attrs{"backgroundColor"}
       ent:parent_ui_eci := event:attrs{"parentUiEci"} if event:attrs{"parentUiEci"}
+    }
+  }
+  // One name per pico: wrangler owns it. This rule keeps the UI's copy (read by
+  // name() and box()) equal to wrangler's. Any ruleset's rename, and the UI's own
+  // (rule box), arrives as wrangler:name_changed.
+  rule follow_wrangler_name {
+    select when wrangler name_changed
+      name re#(.+)# setting(name)
+    fired {
+      ent:name := name
+    }
+  }
+  // Before this ruleset followed wrangler, a rename in the developer UI changed only
+  // the UI's copy. Once per pico, push the UI's name (the one people saw and edited)
+  // to wrangler.
+  rule sync_name_to_wrangler_once {
+    select when engine started
+    if ent:name_synced_to_wrangler.isnull() then noop()
+    fired {
+      raise wrangler event "name_changed" attributes {"name": ent:name} if ent:name
+      ent:name_synced_to_wrangler := true
     }
   }
   rule remember_child_ui_eci {

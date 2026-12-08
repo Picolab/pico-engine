@@ -1793,3 +1793,5 @@ wrangler (event sits on the schedule and never runs).
   `packages/pico-engine-core/src/modules/dido.ts` (`dido` module, uses `didcomm-node`),
   `packages/pico-engine/krl/io.picolabs.did-o.krl` (alias `didx`); did:peer:2 + DIDComm v2 +
   DID Rotation + OOB invites; `wrangler:picoQuery` already has a DID path.
+
+**One pico name (#549, #567, 2026-12-07).** Wrangler owns a pico's name (`wrangler:name()`); the UI ruleset's `ent:name` is a cache that only `wrangler name_changed` updates (`follow_wrangler_name`). `engine_ui box` with `name` (also what bootstrapNewChild, provisionRoot and imports send) now raises `wrangler name_changed`. `sync_name_to_wrangler_once` on `engine started` pushes a drifted UI name to wrangler once (flag `ent:name_synced_to_wrangler`; the UI name wins). The UI channel policy allows `wrangler name_changed`. Test: `test/picoNameSingleSource.ts` (`npm run test:pico-name`).
