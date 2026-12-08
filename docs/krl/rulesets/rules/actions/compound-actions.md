@@ -45,7 +45,28 @@ choose some_var {
 }
 ```
 
-Notice that a binding, `some_var`, has been inserted after `choose`. An identifier or any valid KRL expression enclosed in parentheses can follow `choose`. The expression will be evaluated and its value will be compared to the action labels (`A` or `B`) in the action list, and the actions associated with labels that match exactly will be taken. Action labels are [identifiers](/krl/krl-expression-language/identifiers) for specific actions. If the value does not match any label, then no action is taken--as if the action statement were missing. Even though no action is taken, the rule will be considered to have fired.
+Notice that a binding, `some_var`, has been inserted after `choose`. An identifier or any valid KRL expression enclosed in parentheses can follow `choose`. The expression is evaluated, and its value is compared with the action labels (`A` or `B`) in order. The action for the **first** label that matches exactly is taken, and no others. If a label is repeated, only its first arm is ever evaluated; the later arms with that label never run. Action labels are [identifiers](/krl/krl-expression-language/identifiers) for specific actions. If the value does not match any label, then no action is taken--as if the action statement were missing. Even though no action is taken, the rule will be considered to have fired.
+
+Each arm is a single action, so `A => every { … }` is not allowed. To take several actions for one label, put them in a [user-defined action](/krl/krl-expression-language/user-defined-actions) that uses `every`, and call it from the arm:
+
+```javascript
+global {
+  greet_twice = defaction() {
+    every {
+      send_directive("Hello World!" + "This is one message!");
+      send_directive("Hello Again!" + "This is a second message!");
+    }
+  }
+}
+
+rule greet {
+  select when greeting requested
+  choose event:attr("kind") {
+    A => greet_twice();
+    B => send_directive("Hello World!" + "This is another message!");
+  }
+}
+```
 
 ---
 
