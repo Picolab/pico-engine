@@ -56,21 +56,22 @@ Not allowed by channel policy: query io.picolabs.pico-engine-ui/needsStartupLayo
 
 Alternatives for who puts the UI on a child:
 
-- (a) Wrangler keeps installing the UI when the parent has it. That's still wrangler knowing about the UI. Rejected.
-- (b) The engine installs it from a `new_child_created` hook. That moves the UI's concern into engine TypeScript. Rejected.
-- (c) **The parent's UI ruleset installs itself in the child, on `wrangler new_child_created`.** [chosen] The dependency points the right way: the UI follows wrangler, and a parent without the UI simply has no rule to run.
+- (a) **Wrangler installs the UI in a new child, optionally.** [chosen] The UI ruleset is part of the wider wrangler family of rulesets, so wrangler may know it exists. What layering forbids is wrangler *needing* it: installing it is optional, and nothing depends on it. (Phil, 2026-12-07.)
+- (b) The engine installs it from a `new_child_created` hook. Rejected: it moves the developer UI's concern into engine TypeScript.
+- (c) The parent's UI ruleset installs itself in the child on `wrangler new_child_created`. Rejected: it moves today's tested path into a new cross-pico cascade, for a layering gain the wrangler family doesn't need.
+
+**Whether a child gets the UI: `install_ui`**, an optional Boolean attribute on `wrangler new_child_request`:
+
+- **Omitted:** whatever the parent has. A parent with `io.picolabs.pico-engine-ui` gets children with it; a parent without it gets children without it.
+- **`true`:** install the UI even if the parent has none.
+- **`false`:** don't install it, even if the parent has it. The child gets wrangler alone (and the PDS and subscription rulesets wrangler installs).
 
 **Wrangler (`bootstrapNewChild`):**
 
-- Call `ctx:newPico` with wrangler's own URL only (`ctx:rid_url`), then send `ctx:event` `wrangler pico_created` with the attributes.
-- Drop the UI ruleset lookup, `parentUiEci`, the `uiECI` query and `engine_ui box`.
-- Return `{"eci": newEci}`. `new_child_created` still carries `eci`, `name` and the passed-through attributes (including `backgroundColor`), but no `uiEci`.
-
-**UI ruleset (on the parent), `remember_child_ui_eci` reworked**, still selected by `wrangler new_child_created`:
-
-1. Send the child `wrangler install_ruleset_request` with the URL and config of the parent's own installed copy of the UI ruleset, read from `ctx:rulesets`. This is the same lookup `bootstrapNewChild` does today, moved into the UI ruleset. Send it with `ctx:event` on the family ECI.
-2. Wait on `ctx:eventQuery(eci=familyEci, domain="engine_ui", name="setup", rid=ctx:rid, queryName="uiECI")`. The child's queue is FIFO, so the setup runs after the install (and after `pico_created` and the PDS and subscription installs it raises).
-3. Store `ent:child_ui_ecis{[familyEci]}` and send `engine_ui box` to the child's UI with the layout as today (x, y, width, height, color, `parentUiEci`). The box carries **no name**.
+- **The URL:** the parent's own installed copy of the UI ruleset, read from `ctx:rulesets` (as today). For `install_ui: true` on a parent without the UI, the bundled sibling of wrangler's URL, found the way `initialize_child_after_creation` finds PDS and subscription.
+- **With the UI:** `ctx:newPico` with the UI and wrangler, `pico_created`, then, as today, `ctx:eventQuery` on the child's `engine_ui setup` for its `uiECI`, and `engine_ui box` with color and `parentUiEci`, but **no name**. It returns `{"eci", "uiEci"}`.
+- **Without the UI:** `ctx:newPico` with wrangler only and `pico_created`; no setup query, no box. It returns `{"eci"}`, and `new_child_created` carries no `uiEci`.
+- **A missing UI is never an error.** The live check's `TypeError … "url" … Received null` can't happen.
 
 **The child's UI name** comes from wrangler:
 
@@ -78,11 +79,10 @@ Alternatives for who puts the UI on a child:
 - That's a module call on the same pico, not a same-pico `ctx:query` (postmortem E6). It also fixes the live check's `"Pico"` after a reinstall.
 - `follow_wrangler_name` keeps the copy current after that.
 
-**Policy and imports:**
+**The parent's UI and imports:**
 
-- **A parent without the UI** gets children without the UI, and `new_child_created` selects nothing on it for that purpose.
-- **A child of a UI parent always gets the UI.** That's the developer experience today, and the Picos page needs it to draw the tree.
-- **Import (`subtreeWrangler.ts`)** follows the same path. It creates the child with wrangler only, sends `pico_created`, waits for PDS and subscription as now, and sends `new_child_created` to the parent without `uiEci`. The parent's UI does the rest.
+- **`remember_child_ui_eci`** (on the parent, selected by `wrangler new_child_created`) is unchanged. It records the child's `uiEci` and lays the child out, and it already does nothing for a child without one.
+- **Import (`subtreeWrangler.ts`)** follows the parent: it installs the UI, from the parent's copy, when the parent has it, and skips the UI, the setup query and the box when it doesn't. Imports take no `install_ui` unless a caller needs one.
 - **Unchanged:** the remaining UI startup rules (`backfill_child_ui_eci`, `prune_stale_child_ui_ecis`, `forget_child_ui_eci`). `backfill_child_ui_eci` already copes with a child that has no UI: its query returns nothing, and the child is left out of the map.
 
 ### 3. The engine
@@ -119,15 +119,15 @@ Child creation is a cascade across picos. The hang postmortem (E2, E2b) warns ag
 | Parent wrangler → child `pico_created` | `ctx:event` (queued) | nothing |
 | Child `pico_created` → `install_ruleset_request` ×2, `pico_setup`, `pico_initialized` | `raise` (same child txn) | nothing |
 | Child → parent `child_initialized` | `event:send` (queued) | nothing |
-| Parent UI → child `install_ruleset_request` (UI) | `ctx:event` (queued) | nothing |
-| Parent UI → child `engine_ui setup`, read `uiECI` | `ctx:eventQuery` | **the child's queue** (down the tree) |
-| Parent UI → child `engine_ui box` | `ctx:event` (queued) | nothing |
+| Parent wrangler → child `engine_ui setup`, read `uiECI` (only with the UI) | `ctx:eventQuery` | **the child's queue** (down the tree) |
+| Parent wrangler → child `engine_ui box` (only with the UI) | `ctx:event` (queued) | nothing |
+| Parent's UI on `new_child_created` (records `uiEci`, lays the child out) | `ctx:event` (queued) | nothing |
 
-**The parent waits only on the child, the child waits on no one, so it can't deadlock.** This is the same down-the-tree wait `bootstrapNewChild` does today, moved from the parent's wrangler rule to the parent's UI rule, inside the same transaction: `new_child_created` is raised from `createChild`'s postlude. Nothing the child runs in these transactions waits on the parent; `child_initialized` is `event:send`.
+**The parent waits only on the child, the child waits on no one, so it can't deadlock.** This is the down-the-tree wait `bootstrapNewChild` does today, unchanged and in the same place; a child without the UI skips it. Nothing the child runs in these transactions waits on the parent; `child_initialized` is `event:send`.
 
 **Rule for the implementer:** don't add an `eventWait`, `ctx:eventQuery` or `ctx:query` from the child (or a child UI rule) back to the parent anywhere in this cascade.
 
-**Why not events and callbacks?** The callback form would have the child's UI send `engine_ui child_ui_ready` to the parent. The parent would then have to map the child's pico ID back to its family ECI, and there would be a window in which the Picos page shows a child with no box. The bounded wait is what ships today, and moving it keeps the layout tests meaningful. [chosen: keep the wait]
+**Why not events and callbacks?** The callback form would have the child's UI send `engine_ui child_ui_ready` to the parent. The parent would then have to map the child's pico ID back to its family ECI, and there would be a window in which the Picos page shows a child with no box. The bounded wait is what ships today and keeps the layout tests meaningful. [chosen: keep the wait]
 
 ### 5. Migration
 
@@ -145,8 +145,10 @@ Child creation is a cascade across picos. The hang postmortem (E2, E2b) warns ag
 
 **`issue-575-child-without-ui`:**
 
-- **A UI parent:** the child has the UI, `child_ui_ecis` has it, the layout is as before (`uiChildLayout`), the name agrees in wrangler and the UI (given and generated; `wranglerNewChildName`, `picoNameSingleSource`), and deleting it still works (`deleteCancelsRelationships`).
-- **A parent with the UI uninstalled:** `new_child_request` creates a working child (wrangler, PDS, subscription, `discovery`) with no UI. This is the failing row of the live check.
+- **Default, a UI parent:** the child has the UI, `child_ui_ecis` has it, the layout is as before (`uiChildLayout`), the name agrees in wrangler and the UI (given and generated; `wranglerNewChildName`, `picoNameSingleSource`), and deleting it still works (`deleteCancelsRelationships`).
+- **`install_ui: false` under a UI parent:** a working child (wrangler, PDS, subscription, `discovery`) with no UI, and the parent's Picos page doesn't break.
+- **Default, a parent with the UI uninstalled:** `new_child_request` creates a working child with no UI. This is the failing row of the live check.
+- **`install_ui: true` on that parent:** the child gets the UI from the bundled URL.
 - **Reinstalling the UI on a pico** shows wrangler's name, not `"Pico"`.
 - **Import:** `portableSubtreeRuleset` and the portable move tests stay green, and an imported child under a UI parent is laid out.
 - `tryItDemos` stays green.
@@ -167,7 +169,7 @@ The three follow-on items stand, with these corrections to their drafts:
   - Children get `pico_setup` from wrangler itself, so `subtreeWrangler.ts` and `uiChannelPolicies.ts` aren't touched; they come out of its files.
   - The root's event goes on `system,self`.
 - **`issue-575-child-without-ui`:**
-  - The UI installs itself with `install_ruleset_request` and a bounded `ctx:eventQuery` on `engine_ui setup`.
+  - Wrangler installs the UI optionally: `install_ui`, defaulting to whatever the parent has (§2, option (a)). The bounded `ctx:eventQuery` on `engine_ui setup` stays in `bootstrapNewChild`, and runs only when the UI is installed.
   - The UI takes its name from `wrangler:name()` (module use).
   - The box carries no name.
 - **`issue-575-engine-ui-optional`:**
