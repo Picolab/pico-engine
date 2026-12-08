@@ -26,6 +26,10 @@ const About: React.FC<Props> = ({ pico, isTabActive = true }) => {
   const input_add_backgroundColor = React.useRef<HTMLInputElement | null>(null);
 
   var [association, setAssociation] = React.useState(new Map<string, string>());
+  /** Child ECI -> whether it has children, for children not in the mesh store. */
+  const [fetchedHasChildren, setFetchedHasChildren] = React.useState(
+    new Map<string, boolean>()
+  );
   const [picoSchema, setPicoSchema] = React.useState<PicoSchema | null>(null);
   const [picoSchemaLoad, setPicoSchemaLoad] = React.useState<{
     waiting?: boolean;
@@ -58,10 +62,12 @@ const About: React.FC<Props> = ({ pico, isTabActive = true }) => {
     const next = new Map<string, string>();
     const missing: string[] = [];
     for (const eci of arr) {
-      const cached = picoPage.picoBoxes[eci]?.name;
-      if (cached) {
-        next.set(eci, cached);
-      } else {
+      const cachedBox = picoPage.picoBoxes[eci];
+      if (cachedBox?.name) {
+        next.set(eci, cachedBox.name);
+      }
+      // a child's box also says whether it has children (#495)
+      if (!cachedBox?.name || (!cachedBox.children && eci !== pico.parent)) {
         missing.push(eci);
       }
     }
@@ -69,6 +75,10 @@ const About: React.FC<Props> = ({ pico, isTabActive = true }) => {
     for (const eci of missing) {
       apiGet(`/c/${eci}/query/io.picolabs.pico-engine-ui/box`)
         .then((box: PicoBox | null) => {
+          if (box && Array.isArray(box.children)) {
+            const hasChildren = box.children.length > 0;
+            setFetchedHasChildren((prev) => new Map(prev).set(eci, hasChildren));
+          }
           if (!box?.name) {
             return;
           }
@@ -104,6 +114,15 @@ const About: React.FC<Props> = ({ pico, isTabActive = true }) => {
 
   function associationName(eci: string): string | undefined {
     return picoPage.picoBoxes[eci]?.name || association.get(eci);
+  }
+
+  /** true / false once known; undefined while the child's box is loading. */
+  function childHasChildren(eci: string): boolean | undefined {
+    const box = picoPage.picoBoxes[eci];
+    if (box && Array.isArray(box.children)) {
+      return box.children.length > 0;
+    }
+    return fetchedHasChildren.get(eci);
   }
 
   const savePico = useAsyncAction<{
@@ -219,17 +238,27 @@ const About: React.FC<Props> = ({ pico, isTabActive = true }) => {
                   {eci}
                 </Link>
                 {associationName(eci)}{' '}
-                |
-                <button
-                  className="btn btn-link btn-sm"
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    delPico.act(eci);
-                  }}
-                >
-                  delete
-                </button>
+                |{' '}
+                {/* Only a pico with no children can be deleted here (#495). */}
+                {childHasChildren(eci) === false ? (
+                  <button
+                    className="btn btn-link btn-sm"
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      delPico.act(eci);
+                    }}
+                  >
+                    delete
+                  </button>
+                ) : childHasChildren(eci) === true ? (
+                  <small
+                    className="text-muted"
+                    title="Delete its children first"
+                  >
+                    has children
+                  </small>
+                ) : null}
               </li>
             );
           })}
