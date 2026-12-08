@@ -4,7 +4,7 @@ One report per minor release line, starting with 1.4, where the current run of w
 
 | Line | Window | Theme | Releases | Code (+/−) | Tests | Breaking |
 |---|---|---|---|---|---|---|
-| [1.10](1.10.md) | Nov 13 – Dec 5, 2026 | Secure remote access for agents | 4 | +8.6k / −1.3k | 438 → 489 | 5 |
+| [1.10](1.10.md) | Nov 13 – Dec 7, 2026 | Secure remote access for agents | 5 | +10.2k / −1.4k | 438 → 507 | 8 |
 | [1.9](1.9.md) | Oct 26 – Nov 13, 2026 | See what a pico just did; XMLUI views | 6 | +7.9k / −0.3k | 375 → 438 | 0 |
 | [1.8](1.8.md) | Oct 10 – Oct 26, 2026 | Pico schemas, channel policy fix, MCP | 1 | +12.4k / −0.6k | 302 → 375 | 1 |
 | [1.7](1.7.md) | Sep 15 – Oct 10, 2026 | Identity portability, pico move | 1 | +7.3k / −0.5k | 222 → 302 | 1 |
@@ -12,7 +12,7 @@ One report per minor release line, starting with 1.4, where the current run of w
 | [1.5](1.5.md) | Jun 19 – Jul 16, 2026 | Passkeys and OAuth | 3 | +7.1k / −0.2k | 97 → 132 | 2 |
 | [1.4](1.4.md) | Jul 2023 – Jun 19, 2026 | Revival: stability fixes, PDS by default | 1 | +1.2k / −0.5k | 91 → 97 | 0 |
 
-Across 1.4–1.10: tests went from 91 to 489, and 21 releases shipped in under six months.
+Across 1.4–1.10: tests went from 91 to 507, and 22 releases shipped in under six months.
 
 ## Report shape
 
