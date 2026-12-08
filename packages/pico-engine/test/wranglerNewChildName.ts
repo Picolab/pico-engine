@@ -7,16 +7,29 @@
 import test from "ava";
 import { startIsolatedEngine } from "./helpers/isolatedEngine";
 
-async function childName(pe: any, childEci: string): Promise<unknown> {
-  // the child sets ent:name when it handles wrangler:pico_created
+/**
+ * Poll the child's ent:name until `done` accepts it; return the last value
+ * read. A new child is briefly named "Pico": it handles engine_ui setup (where
+ * pico_root_created sets the default) before wrangler:pico_created sets the
+ * real name, so the first name read may not be the final one.
+ */
+async function childName(
+  pe: any,
+  childEci: string,
+  done: (name: unknown) => boolean
+): Promise<unknown> {
+  let name: unknown = null;
   for (let i = 0; i < 50; i++) {
     const { pico } = pe.pf.lookupChannel(childEci);
-    const name = await pico.getEnt("io.picolabs.wrangler", "name");
-    if (name) return name;
+    name = await pico.getEnt("io.picolabs.wrangler", "name");
+    if (done(name)) return name;
     await new Promise((r) => setTimeout(r, 100));
   }
-  return null;
+  return name;
 }
+
+const isGeneratedName = (name: unknown) =>
+  typeof name === "string" && name.length > 0 && name !== "Pico";
 
 test("wrangler new_child_request names the child when no name is given", async (t) => {
   const pe = await startIsolatedEngine({ autoCreateRootPico: true });
@@ -39,17 +52,15 @@ test("wrangler new_child_request names the child when no name is given", async (
     };
 
     const unnamed = await request({});
-    const unnamedName = await childName(pe, unnamed);
-    t.is(typeof unnamedName, "string");
-    t.true((unnamedName as string).length > 0);
+    const unnamedName = await childName(pe, unnamed, isGeneratedName);
+    t.true(isGeneratedName(unnamedName), `generated name, got ${unnamedName}`);
 
     const empty = await request({ name: "" });
-    const emptyName = await childName(pe, empty);
-    t.is(typeof emptyName, "string");
-    t.true((emptyName as string).length > 0);
+    const emptyName = await childName(pe, empty, isGeneratedName);
+    t.true(isGeneratedName(emptyName), `generated name, got ${emptyName}`);
 
     const named = await request({ name: "Kitchen" });
-    t.is(await childName(pe, named), "Kitchen");
+    t.is(await childName(pe, named, (n) => n === "Kitchen"), "Kitchen");
   } finally {
     await pe.shutdown();
   }
