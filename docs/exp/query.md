@@ -32,7 +32,7 @@ Every query also gets an argument `_headers` with the request's HTTP headers, mi
 
 ## Response
 
-The body is the function's return value, as JSON (`Content-Type: application/json`). A channel that doesn't allow the query answers with HTTP 200 and `{"error":"Error: Not allowed by channel policy"}`. On a mesh with [OAuth](/wrangler/oauth) turned on, a missing or bad bearer token is refused first.
+The body is the function's return value, as JSON (`Content-Type: application/json`). An unknown ECI answers with HTTP 404 and `{"error":"Error: ECI not found <eci>"}`. A channel that doesn't allow the query answers with HTTP 403 and an error that names the query and the channel, such as `{"error":"Error: Not allowed by channel policy: query com.example.echo/hello on channel <eci>"}`. An error raised while the function runs still answers with HTTP 200 and an `{"error": …}` body, so check for `error` as well as the status. On a mesh with [OAuth](/wrangler/oauth) turned on, a missing or bad bearer token is refused first.
 
 ### Text and HTML
 

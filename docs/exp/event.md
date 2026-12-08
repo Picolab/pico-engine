@@ -81,7 +81,7 @@ The engine answers with JSON:
 | `ruleOutcomes` | Which rules fired, did not fire, or were not selected (when the engine records them) |
 | `events` | Events raised during the same transaction (not the ingress event). Omitted when there were none |
 
-A channel that doesn't allow the event answers with HTTP 200 and `{"error":"Error: Not allowed by channel policy"}`. On a mesh with [OAuth](/wrangler/oauth) turned on, a missing or bad bearer token is refused before the channel policy runs.
+An unknown ECI answers with HTTP 404 and `{"error":"Error: ECI not found <eci>"}`. A channel that doesn't allow the event answers with HTTP 403 and an error that names the event and the channel, such as `{"error":"Error: Not allowed by channel policy: event echo:hello on channel <eci>"}`. Errors raised while rules run still answer with HTTP 200 and an `{"error": …}` body. On a mesh with [OAuth](/wrangler/oauth) turned on, a missing or bad bearer token is refused before the channel policy runs.
 
 ### Special directives
 

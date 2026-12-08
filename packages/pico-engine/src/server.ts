@@ -1044,6 +1044,20 @@ export function server(
     } else if (err?.where?.filename) {
       message += ` [at line ${err.where.line} col ${err.where.col}]`;
     }
+    // #520: an unknown ECI is 404 and a channel-policy refusal is 403, but only
+    // for the channel the request names. The same errors from inside a rule
+    // (a ctx:query to another pico, a channel lookup) stay 200 with an {error}
+    // body, like every other error raised while rules run.
+    const requestEci = /^\/(?:sky\/(?:event|query|cloud)|c)\/([^/]+)/.exec(
+      req.path
+    )?.[1];
+    if (requestEci && err?.eci === requestEci) {
+      if (err.code === "ECI_NOT_FOUND") {
+        res.status(404);
+      } else if (err.code === "POLICY_DENIED") {
+        res.status(403);
+      }
+    }
     res.json({ error: message });
   });
 

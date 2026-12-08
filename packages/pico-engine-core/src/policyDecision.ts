@@ -135,8 +135,9 @@ function policyFailure(err: unknown): PolicyFailure | null {
   if (message === "This is a family channel and only the owner can use it.") {
     return "family";
   }
-  if (message === "Denied by channel policy") return "deny";
-  if (message === "Not allowed by channel policy") return "default";
+  // pico-framework appends what was refused: "…: event d:t on channel <eci>"
+  if (message.startsWith("Denied by channel policy")) return "deny";
+  if (message.startsWith("Not allowed by channel policy")) return "default";
   return null;
 }
 

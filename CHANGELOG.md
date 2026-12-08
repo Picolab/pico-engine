@@ -1,3 +1,7 @@
+# Unreleased
+
+* **HTTP** — an unknown ECI now gets 404 and a channel-policy refusal gets 403 (both were 200 with an `{error}` body). The body is unchanged, and the policy message names the event or query and the channel it was refused on (#520).
+
 # 1.10.3 - December 5, 2026
 
 * **Developer UI** — the Picos page shows at most 10 children per pico by default; a **Children n/m** control chooses all, some, or none, subtrees load only when visible, and the choice is kept per browser. Large meshes no longer wait for a full tree walk (#565). Dragged cards keep their position.

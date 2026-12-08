@@ -26,7 +26,8 @@ test("policy = assertEventPolicy(policy)", function(t) {
         });
         return true;
       } catch (err) {
-        return err + "";
+        // strip the ": event d:n" / ": query r/n" detail; asserted separately below
+        return (err + "").replace(/: (event|query) .*$/, "");
       }
     };
   }
@@ -71,7 +72,8 @@ test("policy = assertQueryPolicy(policy)", function(t) {
         });
         return true;
       } catch (err) {
-        return err + "";
+        // strip the ": event d:n" / ": query r/n" detail; asserted separately below
+        return (err + "").replace(/: (event|query) .*$/, "");
       }
     };
   }
@@ -142,4 +144,25 @@ test("allowsQueryPolicy returns boolean without throwing", function(t) {
       { rid: "foo", name: "bar" }
     )
   );
+});
+
+test("policy errors name what was refused and carry a code", function(t) {
+  const e1: any = t.throws(() =>
+    assertEventPolicy(
+      { allow: [], deny: [] },
+      { eci: "", domain: "d", name: "n", data: { attrs: {} }, time: 0 },
+      "eci123"
+    )
+  );
+  t.is(e1.message, "Not allowed by channel policy: event d:n on channel eci123");
+  t.is(e1.code, "POLICY_DENIED");
+  const e2: any = t.throws(() =>
+    assertQueryPolicy(
+      { allow: [{ rid: "*", name: "*" }], deny: [{ rid: "r", name: "*" }] },
+      { eci: "", rid: "r", name: "q", args: {} },
+      "eci123"
+    )
+  );
+  t.is(e2.message, "Denied by channel policy: query r/q on channel eci123");
+  t.is(e2.code, "POLICY_DENIED");
 });

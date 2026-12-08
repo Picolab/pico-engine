@@ -8,7 +8,7 @@ import {
   PolicyCeiling,
   normalizePolicyCeiling,
 } from "./policyCeiling";
-import { assertEventPolicy, assertQueryPolicy, EventPolicyRule, QueryPolicyRule } from "./Channel";
+import { assertEventPolicy, assertQueryPolicy, eciNotFound, EventPolicyRule, QueryPolicyRule } from "./Channel";
 import { cleanEvent, PicoEvent } from "./PicoEvent";
 import { PicoFrameworkEvent } from "./PicoFrameworkEvent";
 import { cleanQuery, PicoQuery } from "./PicoQuery";
@@ -152,6 +152,7 @@ export class PicoFramework {
     assertEventPolicy(
       { allow: [{ domain: "*", name: "*" }], deny: this.globalEventDeny },
       event,
+      event.eci,
     );
   }
 
@@ -162,6 +163,7 @@ export class PicoFramework {
     assertQueryPolicy(
       { allow: [{ rid: "*", name: "*"}], deny: this.globalQueryDeny },
       query,
+      query.eci,
     );
   }
 
@@ -399,7 +401,7 @@ export class PicoFramework {
         return pico.channels[eci];
       }
     }
-    throw new Error(`ECI not found ${eci}`);
+    throw eciNotFound(eci);
   }
 
   getPico(eci: string): Pico {
@@ -408,7 +410,7 @@ export class PicoFramework {
         return pico;
       }
     }
-    throw new Error(`ECI not found ${eci}`);
+    throw eciNotFound(eci);
   }
 
   reInitRuleset(rs: Ruleset) {

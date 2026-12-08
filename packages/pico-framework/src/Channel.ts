@@ -156,12 +156,12 @@ export class Channel {
 
   assertEventPolicy(event: PicoEvent, fromPicoID?: string) {
     this.assertIfFamilyChannel(fromPicoID);
-    assertEventPolicy(this.eventPolicy, event);
+    assertEventPolicy(this.eventPolicy, event, this.id);
   }
 
   assertQueryPolicy(query: PicoQuery, fromPicoID?: string) {
     this.assertIfFamilyChannel(fromPicoID);
-    assertQueryPolicy(this.queryPolicy, query);
+    assertQueryPolicy(this.queryPolicy, query, this.id);
   }
 
   private assertIfFamilyChannel(fromPicoID?: string) {
@@ -321,29 +321,59 @@ function cleanMcpPolicyRule(orig: any): McpPolicyRule {
   return { surface: orig.surface };
 }
 
-export function assertEventPolicy(eventPolicy: EventPolicy, event: PicoEvent) {
+export function eciNotFound(eci: string): Error {
+  const err = new Error(`ECI not found ${eci}`);
+  (err as any).code = "ECI_NOT_FOUND";
+  (err as any).eci = eci;
+  return err;
+}
+
+function policyError(
+  prefix: "Denied by channel policy" | "Not allowed by channel policy",
+  what: string,
+  eci?: string
+): Error {
+  const err = new Error(
+    prefix + ": " + what + (eci ? " on channel " + eci : "")
+  );
+  (err as any).code = "POLICY_DENIED";
+  if (eci) (err as any).eci = eci;
+  return err;
+}
+
+export function assertEventPolicy(
+  eventPolicy: EventPolicy,
+  event: PicoEvent,
+  eci?: string
+) {
   if (!allowsEventPolicy(eventPolicy, event)) {
+    const what = `event ${event.domain}:${event.name}`;
     for (const p of eventPolicy.deny) {
       if (p.domain === "*" || p.domain === event.domain) {
         if (p.name === "*" || p.name === event.name) {
-          throw new Error("Denied by channel policy");
+          throw policyError("Denied by channel policy", what, eci);
         }
       }
     }
-    throw new Error("Not allowed by channel policy");
+    throw policyError("Not allowed by channel policy", what, eci);
   }
 }
 
-export function assertQueryPolicy(queryPolicy: QueryPolicy, query: PicoQuery) {
+export function assertQueryPolicy(
+  queryPolicy: QueryPolicy,
+  query: PicoQuery,
+  eci?: string
+) {
   if (!allowsQueryPolicy(queryPolicy, query)) {
+    const what = `query ${query.rid}/${query.name}`;
     for (const p of queryPolicy.deny) {
       if (p.rid === "*" || p.rid === query.rid) {
         if (p.name === "*" || p.name === query.name) {
-          throw new Error("Denied by channel policy");
+          throw policyError("Denied by channel policy", what, eci);
         }
       }
     }
-    throw new Error("Not allowed by channel policy");
+    throw policyError("Not allowed by channel policy", what, eci);
   }
 }
 

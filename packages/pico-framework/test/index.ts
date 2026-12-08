@@ -234,7 +234,7 @@ test("check channel policies", async function (t) {
     }
   }
 
-  t.deepEqual(await doE("one", "bar"), "Error: Not allowed by channel policy");
+  t.deepEqual(await doE("one", "bar"), `Error: Not allowed by channel policy: event one:bar on channel ${eci}`);
   t.true(isCuid(await doE("one", "foo")));
 
   async function doQ(name: string) {
@@ -250,6 +250,6 @@ test("check channel policies", async function (t) {
     }
   }
 
-  t.deepEqual(await doQ("one"), "Error: Not allowed by channel policy");
+  t.deepEqual(await doQ("one"), `Error: Not allowed by channel policy: query some.rid/one on channel ${eci}`);
   t.deepEqual(await doQ("foo"), "foo");
 });
