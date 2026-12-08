@@ -2,12 +2,16 @@
  * KRL time module builtins.
  */
 
+// Prove the module does not depend on the host's zone
+process.env.TZ = "America/Denver";
+
 import test from "ava";
 import { KrlCtx } from "krl-stdlib";
 import time from "../../src/modules/time";
 import makeCoreAndKrlCtx from "../helpers/makeCoreAndKrlCtx";
 
 test("time module", async function (t) {
+  t.not(new Date(0).getTimezoneOffset(), 0, "TZ env took effect");
   const { krlCtx: ctx } = await makeCoreAndKrlCtx();
 
   async function terr(method: string, ctx: KrlCtx, args: any, error: string) {
@@ -22,7 +26,11 @@ test("time module", async function (t) {
   var now0 = await time.now(ctx, []);
   var now1 = await time.now(ctx, [{ tz: "Australia/Sydney" }]);
   t.truthy(/^\d\d\d\d-\d\d-\d\dT\d\d:\d\d:\d\d\.\d\d\dZ$/.test(now0));
-  t.truthy(/^\d\d\d\d-\d\d-\d\dT\d\d:\d\d:\d\d\.\d\d\dZ$/.test(now1));
+  t.truthy(
+    /^\d\d\d\d-\d\d-\d\dT\d\d:\d\d:\d\d\.\d\d\d[+-]1[01]:00$/.test(now1),
+    now1,
+  );
+  t.true(Math.abs(Date.parse(now1) - Date.parse(now0)) < 5000);
 
   await terr(
     "now",
@@ -156,5 +164,98 @@ test("time module", async function (t) {
     ctx,
     ["1967342", ["%A %d %b %Y"]],
     "TypeError: time:strftime was given [Array] instead of a fmt string"
+  );
+
+  // zones
+  t.is(
+    await time["new"](ctx, ["2010-10-31", { tz: "America/Denver" }]),
+    "2010-10-31T06:00:00.000Z"
+  );
+  t.is(
+    await time["new"](ctx, ["2010-10-31T00:00:00Z", { tz: "America/Denver" }]),
+    "2010-10-31T00:00:00.000Z",
+    "an offset in the string wins over tz"
+  );
+  t.is(
+    await time["new"](ctx, ["2010-10-31T01:00:00", { tz: "UTC" }]),
+    "2010-10-31T01:00:00.000Z"
+  );
+  await terr(
+    "new",
+    ctx,
+    ["2010-10-31", { tz: "Mars/Olympus" }],
+    "Error: time:new was given an unknown time zone (Mars/Olympus)"
+  );
+  await terr(
+    "now",
+    ctx,
+    [{ tz: "Mars/Olympus" }],
+    "Error: time:now was given an unknown time zone (Mars/Olympus)"
+  );
+  await terr(
+    "strftime",
+    ctx,
+    ["2010-10-31", "%F", { tz: "Mars/Olympus" }],
+    "Error: time:strftime was given an unknown time zone (Mars/Olympus)"
+  );
+  await terr(
+    "strftime",
+    ctx,
+    ["2010-10-31", "%F", []],
+    "TypeError: time:strftime was given [Array] instead of an opts map"
+  );
+
+  // the cookie case from #557: UTC no matter the host zone
+  t.is(
+    await time["strftime"](ctx, [
+      "2021-03-11T23:09:40.334Z",
+      "%a, %d %b %Y %T GMT",
+    ]),
+    "Thu, 11 Mar 2021 23:09:40 GMT"
+  );
+  // a zone-less string is the same instant in new and strftime
+  t.is(await time["strftime"](ctx, ["2021-03-11T23:09:40", "%H"]), "23");
+  t.is(
+    await time["new"](ctx, ["2021-03-11T23:09:40"]),
+    "2021-03-11T23:09:40.000Z"
+  );
+
+  const denver = { tz: "America/Denver" };
+  t.is(
+    await time["strftime"](ctx, [
+      "2021-01-15T19:30:00Z",
+      "%F %H:%M %z %Z",
+      denver,
+    ]),
+    "2021-01-15 12:30 -0700 MST"
+  );
+  t.is(
+    await time["strftime"](ctx, [
+      "2021-07-15T19:30:00Z",
+      "%F %H:%M %z %Z",
+      denver,
+    ]),
+    "2021-07-15 13:30 -0600 MDT"
+  );
+  t.is(
+    await time["strftime"](ctx, ["2021-07-15T03:30:00Z", "%A %%Z", denver]),
+    "Wednesday %Z",
+    "date rolls back a day; %% is kept"
+  );
+  t.is(
+    await time["strftime"](ctx, [
+      "2021-03-11T23:09:40Z",
+      "%Y%m%dT%H%M%S%z",
+      { tz: "UTC" },
+    ]),
+    "20210311T230940+0000"
+  );
+  t.is(
+    await time["strftime"](ctx, [
+      "2021-01-15T19:30:00Z",
+      "%H:%M %z",
+      { tz: "Asia/Kolkata" },
+    ]),
+    "01:00 +0530"
   );
 });

@@ -1,182 +1,201 @@
 # time
 
-> **Note:**
->
-> **time:atom()**, **time:compare()**, and time predicates have not yet been ported to the new pico engine.
+The `time` library creates, converts, and formats time values.
 
-The `time` library provides functions for determining the time and manipulating time values. KRE tries to determine the user's location and creates a time object that is localized for the user (i.e., in the user's time zone). The following functions are available:
+**Every time is UTC unless you name a zone.** A time string with no offset (such as `"2010-08-08T05:00:00"`) is read as UTC, whatever zone the machine running the engine is in, and `time:strftime` prints UTC unless you ask for another zone. Zones are named with [IANA time zone names](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), such as `"America/Denver"` or `"Australia/Sydney"`, and are passed in an optional `opts` map: `{"tz": "America/Denver"}`. The zone database is the one that ships with the engine's `moment-timezone` package. An unknown zone name is an error.
 
-- **`time:now()`** – returns the current date and time as a ISO8601 string (ex. "2017-03-08T22:45:18.887Z") based upon the user's location data.
-- **`time:new()`** – returns a new RFC 3339 datetime string from a string formatted as described in ISO8601 (v2000).
-- `time:add()` – adds (or subtracts) a specific number of time units to a source string.
-- **`time:strftime()`** – returns a datetime string in a specified format following POSIX strftime conventions.
-- `time:atom()` – converts a datetime string to an ATOM compatible form.
-- **`time:compare()`** – takes two datetime strings (ISO8601) and returns 1, 0, or -1, depending on whether the first is before, the same, or after the second.
+The functions are:
+
+- **`time:now()`** – the current time as an ISO 8601 string.
+- **`time:new()`** – a UTC time string from a string in any ISO 8601 form (or a number of milliseconds since the epoch).
+- **`time:add()`** – adds (or subtracts) units of time to a time string.
+- **`time:strftime()`** – formats a time string following POSIX strftime conventions.
+
+Comparing two times that are both in the `time:new()` form (`2010-08-08T00:00:00.000Z`) is a string comparison, so [`cmp`](/krl/krl-expression-language/operators/string-operators) works on them directly.
 
 ### time:now()
 
-time:now() - returns the current date and time based on a time zone.
+`time:now(opts)` returns the current date and time as an ISO 8601 string. The optional `opts` map takes `tz`.
 
 ```javascript
-xTime = time:now()		# 2010-10-06T18:11:47Z
-
-xTime = time:now({		# 2010-10-06T18:11:47Z
-	"tz" : "America/Los_Angeles"
-})
+time:now()                                   // 2021-03-11T23:09:40.334Z
+time:now({"tz": "America/Denver"})           // 2021-03-11T16:09:40.334-07:00
+time:now({"tz": "Australia/Sydney"})         // 2021-03-12T10:09:40.334+11:00
 ```
 
-The default time zone is determined by the operating system running Node and is used if an invalid time zone is provided. The list of valid time zones is updated periodically — for example, [version 0.40.0](https://github.com/Picolab/pico-engine/blob/v0.40.0/packages/pico-engine-core/package.json#L48) of the core engine [used IANA TZDB 2017b](https://github.com/moment/moment-timezone/blob/0.5.13/changelog.md#0512-2017-04-02).
+Without `tz` the result is UTC and ends in `Z`. With `tz` it carries that zone's offset for the current moment, including daylight saving. Both forms name the same instant, and either can be given to `time:new`, `time:add`, `time:strftime`, or `schedule … at`.
 
 ### time:new()
 
-time:new() - returns a new RFC 3339 datetime string from a string formatted as described in ISO8601 (v2000). It assumes UTC unless otherwise specified.
+`time:new(date, opts)` returns a new UTC time string, `YYYY-MM-DDTHH:mm:ss.SSSZ`, from a string formatted as described in ISO 8601, or from a number of milliseconds since 1970-01-01T00:00:00Z. A string with no offset is read as UTC.
 
 ```javascript
-time:new("2010-08-08")            # 2010-08-08T00:00:00Z (Date only—defaults to 00:00)
-time:new("1967342")               # 1967-12-08T00:00:00Z (Year DayOfYear)
-time:new("2011W206T1345-0600")    # 2011-05-21T19:45:00Z (Year WeekOfYear DayOfWeek)
-time:new("083023Z")               # 2010-10-05T08:30:23Z (Time only—defaults to today)
+time:new("2010-08-08")            // 2010-08-08T00:00:00.000Z (date only: defaults to 00:00)
+time:new("1967342")               // 1967-12-08T00:00:00.000Z (year and day of year)
+time:new("2011W206T1345-0600")    // 2011-05-21T19:45:00.000Z (year, week of year, day of week)
+time:new("083023Z")               // today's date at 08:30:23 (time only: defaults to today)
+time:new(1967342000)              // 1970-01-23T18:29:02.000Z (milliseconds)
 ```
 
-Valid formats for the datetime source string can be found in [ISO8601 (v2000)](http://www.probabilityof.com/iso/8601v2000.pdf).
+The optional `opts` map takes `tz`. With `tz`, a string that has no offset is read as **wall-clock time in that zone**, and the result is the UTC instant it denotes. A string that carries its own offset or `Z` ignores `tz`, and so does a number.
+
+```javascript
+time:new("2010-10-31", {"tz": "America/Denver"})              // 2010-10-31T06:00:00.000Z
+time:new("2010-10-31T09:00:00", {"tz": "America/Denver"})     // 2010-10-31T15:00:00.000Z
+time:new("2010-10-31T00:00:00Z", {"tz": "America/Denver"})    // 2010-10-31T00:00:00.000Z (Z wins)
+```
+
+A time-only string is given today's date in that zone. The valid forms are in [ISO 8601 (v2000)](http://www.probabilityof.com/iso/8601v2000.pdf).
 
 ### time:add()
 
-time:add() - adds (or subtracts) a specific number of time units to a source string, assuming UTC unless otherwise specified.
+`time:add(date, spec)` adds (or subtracts) units of time to a time string, assuming UTC unless the string has an offset. It returns a UTC time string. `spec` is a map of unit to number; the units are `years`, `months`, `weeks`, `days`, `hours`, `minutes`, `seconds`, and `milliseconds` (or `ms`).
 
 ```javascript
-time:add("2011W206T1345-0600",{"days": -65})    # 2011-03-17T13:45:00Z
-time:add("2010-08-08",{"weeks": 5})             # 2010-09-12T00:00:00Z
-time:add("1967342",{"hours": 3})                # 1967-12-08T04:00:00Z
-time:add("083023Z",{"minutes": 10})             # 2010-10-06T08:40:23Z
-time:add("1970-01-01",{"seconds": 1286388924})  # 2010-10-06T18:15:24Z
-time:add("1967342", {"milliseconds": 5})        # 1967-12-08T00:00:00.005Z
-time:add("1967342", {"ms": 5})                  # 1967-12-08T00:00:00.005Z
+time:add("2011W206T1345-0600", {"days": -65})    // 2011-03-17T19:45:00.000Z
+time:add("2010-08-08", {"weeks": 5})             // 2010-09-12T00:00:00.000Z
+time:add("1967342", {"hours": 3})                // 1967-12-08T03:00:00.000Z
+time:add("1970-01-01", {"seconds": 1286388924})  // 2010-10-06T18:15:24.000Z
+time:add("1967342", {"ms": 5})                   // 1967-12-08T00:00:00.005Z
 ```
 
-Unrecognized time units are ignored. The exact rules can get complicated considering leap years, different month lengths, and adding (or subtracting) multiple units at once versus one after another. See <http://momentjs.com/docs/#/manipulating/add/> (the time module uses a version above 2.18.0). UTC does not have daylight savings time.
+Unrecognized units are ignored. The exact rules can get complicated considering leap years, different month lengths, and adding (or subtracting) several units at once versus one after another. See <http://momentjs.com/docs/#/manipulating/add/>. UTC has no daylight saving time, so adding `{"days": 1}` always adds 24 hours.
+
+`time:add` has no `tz` option, because the arithmetic is on instants. To add to a wall-clock time, build the instant with `time:new(…, {"tz": …})` first.
 
 ### time:strftime()
 
-time:strftime() - returns a datetime string in a specified format following [POSIX strftime conventions](http://pubs.opengroup.org/onlinepubs/9699919799/functions/strftime.html). It assumes the default time zone of the operating system running Node.
+`time:strftime(date, fmt, opts)` returns a time string in a given format, following [POSIX strftime conventions](http://pubs.opengroup.org/onlinepubs/9699919799/functions/strftime.html). `date` is a time string, read as UTC if it has no offset. If the format string has no directives, it is returned as is.
+
+By default the result is in UTC. The optional `opts` map takes `tz`, and the result is then the wall-clock time in that zone **at that instant**, so daylight saving is right for the date you pass:
 
 ```javascript
-time:strftime(xTime, "%F %T")          # 2010-10-06 18:15:24
-time:strftime(xTime, "%F")             # 2010-10-06
-time:strftime(xTime, "%T")             # 18:19:29
-time:strftime(xTime, "%A %d %b %Y")    # Wednesday 06 Oct 2010
-time:strftime(xTime, "%c")             # Oct 6, 2010 6:25:55 PM
-time:strftime(xTime, "%s")             # 1286388924 -- seconds since epoch
+xTime = "2010-10-06T18:25:55Z"
+
+time:strftime(xTime, "%F %T")           // 2010-10-06 18:25:55
+time:strftime(xTime, "%F")              // 2010-10-06
+time:strftime(xTime, "%A %d %b %Y")     // Wednesday 06 Oct 2010
+time:strftime(xTime, "%s")              // 1286389555 (seconds since the epoch)
+time:strftime(xTime, "%a, %d %b %Y %T GMT")    // Wed, 06 Oct 2010 18:25:55 GMT (an HTTP date)
+
+time:strftime(xTime, "%F %T %z %Z", {"tz": "America/Los_Angeles"})
+                                        // 2010-10-06 11:25:55 -0700 PDT
+time:strftime("2021-01-15T19:30:00Z", "%H:%M %z %Z", {"tz": "America/Denver"})
+                                        // 12:30 -0700 MST
+time:strftime("2021-07-15T19:30:00Z", "%H:%M %z %Z", {"tz": "America/Denver"})
+                                        // 13:30 -0600 MDT
 ```
 
-Valid format arguments to strftime follow the [POSIX strftime](http://www.kernel.org/doc/man-pages/online/pages/man3/strftime.3.html) conventions. If the format string is invalid, the format string is returned as is.
+`%z` is the zone's offset at that instant (`+0000` for UTC), and `%Z` is the zone's abbreviation (`GMT` for UTC). Zones with no common abbreviation show a numeric one, such as `-03` for `America/Sao_Paulo`; `Australia/Sydney` shows `AEDT` or `AEST`. `time:strftime(…, "%Y%m%dT%H%M%S%z", {"tz": "UTC"})` gives a compact ISO 8601 form that ends in `+0000`.
 
-> **Note:**
->
-> The third argument below is not yet implemented.
+## Recipes
 
-`time:strftime()` takes an optional third argument that is used to specify the timezone of the resulting formatted string. This can be used, among other things, to simply convert the timezone by returning an ISO formatted datetime string. For example, the following function uses `time:strftime()` to convert an incoming datetime string to UTC:
+The classic pico engine had built-in time predicates (`time:morning()`, `time:weekend()`, `time:date_between()`, and so on), a `time:atom()` function, and a `time:timezone()` test based on the caller's IP address, and read a reserved `_timezone` event attribute. This engine has none of those. Each of them is a short expression over the functions above, and the zone is something you pass, so the same ruleset gives the same answer on any machine.
 
-```javascript
-convertToUTC = function(dt) {
-  time:strftime(dt, "%Y%m%dT%H%M%S%z", {"tz":"UTC"})
-};
+All of the recipes below go in a ruleset's `global` block and take the zone name `tz` as an argument.
+
+### Time of day
+
+`"%H%M"` is the 24-hour clock as four digits (`0930`, `1305`), and `.as("Number")` makes it a number you can compare. The classic hour ranges are kept here: a range includes its start and excludes its end.
+
+```krl
+global {
+  // 9:30 am is 930, 1:05 pm is 1305
+  hhmm = function(tz) {
+    time:strftime(time:now(), "%H%M", {"tz": tz}).as("Number")
+  }
+  in_range = function(tz, from, to) {
+    n = hhmm(tz);
+    from <= n && n < to
+  }
+  morning         = function(tz) { in_range(tz, 600, 1200) }
+  afternoon       = function(tz) { in_range(tz, 1200, 1700) }
+  evening         = function(tz) { in_range(tz, 1700, 2000) }
+  night           = function(tz) { in_range(tz, 2000, 2400) }
+  lunch_time      = function(tz) { in_range(tz, 1130, 1300) }
+  late_morning    = function(tz) { in_range(tz, 1000, 1200) }
+  early_afternoon = function(tz) { in_range(tz, 1200, 1500) }
+  late_afternoon  = function(tz) { in_range(tz, 1500, 1700) }
+}
 ```
 
-time:atom()
+`in_range` is also the classic `time_between`, with the start and end as `HHMM` numbers: `in_range("America/Denver", 930, 1745)` is 9:30 am to 5:45 pm Mountain time. To test a time other than now, pass it in place of `time:now()`.
 
-time:atom() - converts a datetime string to an ATOM compatible form.
+### Day of the week
 
-```javascript
-time:atom("2010-10-31")        # 2010-10-31T00:00:00Z
-time:atom("2010-10-31",{       # 2010-10-31T06:00:00Z
-    "tz" : "America/Denver"
-})
+`"%A"` is the day's name (`Monday`) and `"%u"` is its number, 1 for Monday through 7 for Sunday.
+
+```krl
+global {
+  day_name = function(tz) { time:strftime(time:now(), "%A", {"tz": tz}) }
+  isoday   = function(tz) { time:strftime(time:now(), "%u", {"tz": tz}).as("Number") }
+  weekend  = function(tz) { isoday(tz) >= 6 }
+  weekday  = function(tz) { isoday(tz) < 6 }
+  // day_of_week is day_name(tz) == "Friday"
+  // today_is takes a list of day names
+  today_is = function(tz, names) { names >< day_name(tz) }
+}
 ```
 
-## Time Predicates
+For example, `today_is("America/Denver", ["Saturday", "Sunday"])` is the same as `weekend("America/Denver")`.
 
-These predicates depend on knowing timezone context for the event or query that causes them to run. The timezone context can be specified via a reserved event attribute, `_timezone`. If `_timezone` is not specified for an event `UTC` is used.
+### Dates
 
-All times are 24-hour clock.
+`"%F"` is the date as `YYYY-MM-DD`. Strings in that form sort in date order, so `cmp` (which returns -1, 0, or 1) compares dates.
 
-All predicates must be preceded by the modules name, for example:
-
-time:weekend()
-
-### timezone
-
-timezone(&lt;arg>) - takes a timezone abbreviation as the argument and checks the user's geo-location (based on IP address) and returns true or false
-
-```javascript
- rule glee_check {
-   select when pageview ".*"
-   if (time:timezone("MST")) then {
-     notify("Glee alert", "Glee starts at 7pm");
-   }
- }
+```krl
+global {
+  today = function(tz) { time:strftime(time:now(), "%F", {"tz": tz}) }
+  // on or after first, e.g. date_start("America/Denver", "2026-03-01")
+  date_start = function(tz, first) { today(tz).cmp(first) >= 0 }
+  // first and last are included
+  date_between = function(tz, first, last) {
+    d = today(tz);
+    d.cmp(first) >= 0 && d.cmp(last) <= 0
+  }
+}
 ```
 
-### morning
+### Local wall time to an instant
 
-time:morning() - returns true if it is between 0600 and 1200 hours, otherwise returns false.
+The classic `time:atom("2010-10-31", {"tz": "America/Denver"})` is `time:new` with the same option. It is what you need to schedule something at "9 am in the user's zone":
 
-### afternoon
+```krl
+rule remind_at_nine {
+  select when reminder requested
+  pre {
+    tz = event:attr("tz") || "UTC"
+    nine = time:new(event:attr("date") + "T09:00:00", {"tz": tz})
+  }
+  always {
+    schedule reminder event "due" at nine attributes event:attrs
+  }
+}
+```
 
-time:afternoon() - returns true if it is between 1200 and 1700 hours, otherwise returns false.
+With `date` `"2010-10-31"` and `tz` `"America/Denver"`, `nine` is `2010-10-31T15:00:00.000Z`. [`schedule … at`](/krl/libraries/schedule) accepts any of the time strings this library returns, including the offset form from `time:now({"tz": …})`.
 
-### evening
+### The caller's zone
 
-time:evening() - returns true if it is bewteen 1700 and 2000 hours, otherwise returns false.
+The engine does not guess a zone from an IP address. This replaces classic `time:timezone("MST")` and the `_timezone` attribute: the client that raises the event or makes the query sends its zone as an ordinary attribute, such as `tz`, and your rules pass it on to the functions above. A browser gets it from `Intl.DateTimeFormat().resolvedOptions().timeZone`. A rule that needs it later can keep it in an entity variable.
 
-### night
+```krl
+rule save_zone {
+  select when user zone
+  always {
+    ent:tz := event:attr("tz") || "UTC"
+  }
+}
+```
 
-time:night() - returns true if it is between 2000 and 2400 hours, otherwise returns false.
-
-### lunch_time
-
-time:lunch_time() - returns true if it is between 1130 and 1300 hours, otherwise returns false.
-
-### late_morning
-
-time:late_morning - returns true if it is between 1000 and 1200 hours, otherwise returns false.
-
-### early_afternoon
-
-time:early_afternoon - returns true if it is between 1200 and 1500 hours, otherwise returns false.
-
-### late_afternoon
-
-time:late_afternoon - returns true if it is between 1500 and 1700 hours, otherwise returns false.
-
-### time_between
-
-time:time_between(&lt;start hour>, &lt;start minute>, &lt;end hour>, &lt;end minute>) - returns true if local time is between the time specified, otherwise returns false.
-
-### date_between
-
-time:date_between(&lt;start month>, &lt;start day>, &lt;start year>, &lt;end month>, &lt;end day>, &lt;end year>) - returns true if the local time is between the specified dates (midnight), otherwise returns false.
-
-### date_start
-
-time:date_start(&lt;start month>, &lt;start day>, &lt;start year>) - returns true if the local time is on (or after) the specified date, otherwise returns false.
-
-### day_of_week
-
-time:day_of_week(&lt;day name>) - returns true if the current day of the week matches the name (capitalized) given as an argument, otherwise returns false.
-
-### today_is
-
-time:today_is(&lt;sun>, &lt;mon>,&lt;tue>, &lt;wed>, &lt;thur>, &lt;fri>, &lt;sat>) - returns true if it is the current day of the week, otherwise returns false. Note: Each argument must be either a 1 or 0 to indiate whether to check if today is the day of the week.
-
-### weekday
-
-time:weekday() - returns true if today is a weekday, otherwise returns false.
-
-### weekend
-
-time:weekend() - returns true if today is the weekend, otherwise returns false.
+```krl
+rule glee_check {
+  select when pageview loaded
+  if time:strftime(time:now(), "%H", {"tz": event:attr("tz") || "UTC"}).as("Number") >= 19 then
+    send_directive("Glee alert", {"say": "Glee started at 7pm"})
+}
+```
 
 ---
 
-<small>Ported from the [Pico Labs wiki](https://picolabs.atlassian.net/wiki/spaces/docs/pages/1189927) (last edited there 2017-12-08).</small>
+<small>Originally ported from the [Pico Labs wiki](https://picolabs.atlassian.net/wiki/spaces/docs/pages/1189927) (2017); rewritten for the current engine.</small>

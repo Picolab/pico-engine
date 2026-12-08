@@ -2,15 +2,49 @@ import { krl } from "krl-stdlib";
 const moment = require("moment-timezone");
 const strftime = require("strftime");
 
-function newDate(dateStr: string, parseUtc: boolean = false) {
+/**
+ * Read the optional `tz` from an opts map. Returns the IANA zone name, or
+ * null when none was given. Throws on a non-map opts or an unknown zone.
+ */
+function getZone(fnName: string, opts: any): string | null {
+  if (opts === undefined || opts === null) {
+    return null;
+  }
+  if (!krl.isMap(opts)) {
+    throw new TypeError(
+      "time:" +
+        fnName +
+        " was given " +
+        krl.toString(opts) +
+        " instead of an opts map"
+    );
+  }
+  if (opts.tz === undefined || opts.tz === null || opts.tz === "") {
+    return null;
+  }
+  const zone = krl.toString(opts.tz);
+  if (!moment.tz.zone(zone)) {
+    throw new Error(
+      "time:" + fnName + " was given an unknown time zone (" + zone + ")"
+    );
+  }
+  return zone;
+}
+
+// Zone-less strings are UTC, unless a zone is given: then they are wall-clock
+// time in that zone.
+function newDate(dateStr: string, zone: string | null = null) {
   var parse = function (str: string) {
-    return parseUtc
-      ? moment.utc(str, moment.ISO_8601)
-      : moment(str, moment.ISO_8601);
+    return zone
+      ? moment.tz(str, moment.ISO_8601, zone)
+      : moment.utc(str, moment.ISO_8601);
   };
   var d = parse(dateStr);
   if (!d.isValid()) {
-    var today = new Date().toISOString().split("T")[0];
+    // a time with no date is today's date, in the zone when one is given
+    var today = zone
+      ? moment.tz(zone).format("YYYY-MM-DD")
+      : new Date().toISOString().split("T")[0];
     d = parse(today + "T" + dateStr);
     if (!d.isValid()) {
       d = parse(today.replace(/-/g, "") + "T" + dateStr);
@@ -24,27 +58,21 @@ function newDate(dateStr: string, parseUtc: boolean = false) {
 
 const time: krl.Module = {
   now: krl.Function(["opts"], function (opts: any) {
-    const d = moment();
-    if (opts) {
-      if (!krl.isMap(opts)) {
-        throw new TypeError(
-          "time:now was given " + krl.toString(opts) + " instead of an opts map"
-        );
-      }
-      if (opts.tz) {
-        d.tz(opts.tz);
-      }
+    const zone = getZone("now", opts);
+    if (zone) {
+      return moment().tz(zone).format("YYYY-MM-DDTHH:mm:ss.SSSZ");
     }
-    return d.toISOString();
+    return moment().toISOString();
   }),
 
-  new: krl.Function(["date"], function (date: string) {
+  new: krl.Function(["date", "opts"], function (date: string, opts: any) {
     if (!date) {
       throw new Error("time:new needs a date string");
     }
+    const zone = getZone("new", opts);
 
     var dateStr = krl.toString(date);
-    var d = krl.isNumber(date) ? new Date(date) : newDate(dateStr, true);
+    var d = krl.isNumber(date) ? new Date(date) : newDate(dateStr, zone);
     if (d === null) {
       if (krl.isString(date)) {
         throw new Error(
@@ -69,7 +97,7 @@ const time: krl.Module = {
     }
 
     var dateStr = krl.toString(date);
-    var d = newDate(dateStr, true);
+    var d = newDate(dateStr);
     if (d === null) {
       if (krl.isString(date)) {
         throw new Error(
@@ -94,7 +122,7 @@ const time: krl.Module = {
     return d.toISOString();
   }),
 
-  strftime: krl.Function(["date", "fmt"], function (date, fmt) {
+  strftime: krl.Function(["date", "fmt", "opts"], function (date, fmt, opts) {
     if (!date) {
       throw new Error("time:strftime needs a date string");
     }
@@ -125,7 +153,17 @@ const time: krl.Module = {
       );
     }
 
-    return strftime(fmt, d.toDate());
+    const zone = getZone("strftime", opts);
+    if (!zone) {
+      return strftime.utc()(fmt, d.toDate());
+    }
+    // strftime's own %Z would show the host's zone name, so fill it in here
+    const abbr = moment.tz(d.valueOf(), zone).format("z");
+    const fmt2 = fmt.replace(/%[%Z]/g, (m: string) =>
+      m === "%Z" ? abbr.replace(/%/g, "%%") : m
+    );
+    const offset = moment.tz(d.valueOf(), zone).utcOffset();
+    return strftime.timezone(offset)(fmt2, d.toDate());
   }),
 };
 
