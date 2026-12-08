@@ -89,11 +89,15 @@ export async function createRulesetRegistryLoaderFs(
     }
     const pending = compileOne(url, krl, jsFile);
     compiling.set(jsFile, pending);
-    pending.finally(() => {
+    const cleanup = () => {
       if (compiling.get(jsFile) === pending) {
         compiling.delete(jsFile);
       }
-    });
+    };
+    // Not pending.finally(cleanup): that makes a second promise that rejects
+    // when the compile fails, and as nobody awaits it, Node exits the process
+    // on the unhandled rejection. Callers still get the rejection from pending.
+    pending.then(cleanup, cleanup);
     return pending;
   }
 
