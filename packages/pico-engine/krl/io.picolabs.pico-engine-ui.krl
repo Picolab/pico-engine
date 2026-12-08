@@ -281,6 +281,20 @@ ruleset io.picolabs.pico-engine-ui {
       ent:child_ui_ecis{[familyEci]} := uiEci || ""
     }
   }
+  // A child whose developer UI was uninstalled keeps its UI channel, but its UI
+  // can't be queried. Before the startup rules below query children's UIs, forget
+  // it ("", as for a child created without the UI) (#575).
+  rule forget_child_ui_when_uninstalled {
+    select when engine started
+      foreach ctx:children setting(familyEci)
+    pre {
+      childHasUi = ctx:query(familyEci, "io.picolabs.wrangler", "installedRIDs") >< ctx:rid
+    }
+    if not childHasUi then noop()
+    fired {
+      ent:child_ui_ecis{[familyEci]} := ""
+    }
+  }
   rule spread_children_on_startup {
     select when engine started
       foreach ctx:children setting(familyEci)

@@ -27,7 +27,7 @@ import {
   resolvePicoLogsReadPath,
 } from "./logging";
 import { openClassicLevelWithRecovery } from "./levelDb";
-import { provisionRoot, uiECIForRoot } from "./provisionRoot";
+import { provisionRoot, selfECIForPico, uiECIForRoot } from "./provisionRoot";
 import { createRulesetRegistryLoaderFs } from "./RulesetRegistryLoaderFs";
 import { resolveBundledKrlUrl } from "./bundledKrl";
 import { wranglerSubtreeImportServices } from "./subtreeWrangler";
@@ -431,14 +431,20 @@ export async function startEngine(
 
   log.info(`Listening at ${base_url}`);
 
-  if (uiECI) {
-    pf.event({
-      eci: uiECI,
-      domain: "engine",
-      name: "started",
-      data: { attrs: {} },
-      time: 0, // TODO remove this typescript requirement
-    }).catch((error) => {
+  // engine:started belongs to the engine, not the developer UI: send it to the
+  // root on its system,self family channel, as the root (#575).
+  const startedRoot = pf.rootPicos()[0];
+  if (startedRoot) {
+    pf.event(
+      {
+        eci: selfECIForPico(startedRoot),
+        domain: "engine",
+        name: "started",
+        data: { attrs: {} },
+        time: 0, // TODO remove this typescript requirement
+      },
+      startedRoot.id
+    ).catch((error) => {
       log.error("Error signaling engine:started event", { error });
     });
   }

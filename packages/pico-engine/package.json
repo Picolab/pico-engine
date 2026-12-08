@@ -57,6 +57,7 @@
     "test:ui-child-layout": "ava reset-cache && ava --serial ./test/uiChildLayout.ts --timeout=3m",
     "test:wrangler-pico-setup": "ava reset-cache && ava --serial ./test/wranglerPicoSetup.ts --timeout=3m",
     "test:child-without-ui": "ava reset-cache && ava --serial ./test/childWithoutUi.ts --timeout=3m",
+    "test:pico-without-ui": "ava reset-cache && ava --serial ./test/picoWithoutUi.ts --timeout=3m",
     "test:auth": "ava reset-cache && ava --serial ./test/auth.ts --timeout=2m",
     "test:oauth": "ava reset-cache && ava --serial ./test/oauth.ts --timeout=2m",
     "test:oauth-discovery": "ava reset-cache && ava --serial ./test/oauthDiscovery.ts --timeout=2m",
