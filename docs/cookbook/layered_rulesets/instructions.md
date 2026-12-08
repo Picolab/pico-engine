@@ -12,13 +12,13 @@ The **The pico answered** card lists the name of every directive in the reply, f
 
 | Step | Installed | Full invitation | Short link |
 |------|-----------|-----------------|------------|
-| 1 | The base ruleset | `connected` | `nothing`: no rule selects it |
+| 1 | The base ruleset | `connected` | `nothing`: it selects no rule |
 | 2 | + `com.example.invitations.short_links` | `connected` | `expanded, connected` |
 | 3 | + `com.example.invitations.welcome` | `connected, welcome` | `expanded, connected, welcome` |
 
 The base ruleset is the same file at every step. Then:
 
-- Paste `https://short.example/nobody` and click **Accept**. The answer is `nothing`: the short links add-on selected it but has no such link, and the base never saw a full invitation.
+- Paste `https://short.example/nobody` and click **Accept**. The answer is `nothing`: it selected the short links add-on, which has no such link, and the base never saw a full invitation.
 - On the **Rulesets** tab, uninstall `com.example.invitations.short_links`. The page goes back a step: the **Layer** table shows it is gone, short links get `nothing` again, and full invitations still get `connected, welcome`. **Add the next layer** puts it back.
 
 **Add the next layer** raises `layers:next_layer_requested`, and a rule in the base ruleset installs the next add-on from the same folder. That rule is scaffolding for the demo, and it installs only the two add-ons the base ruleset lists. On a real pico, the operator installs rulesets, and a page can't.
@@ -32,7 +32,7 @@ The base ruleset is the same file at every step. Then:
 
 ## How it works
 
-**The base rule** selects `invite:new_invitation` only when the `url` attribute is a full invitation, and captures the `c_i` code:
+**The base rule** is selected by `invite:new_invitation` only when the `url` attribute is a full invitation, and captures the `c_i` code:
 
 ```krl
 rule accept_invitation {
@@ -52,7 +52,7 @@ rule accept_invitation {
 
 It raises `invite:connection_made` after recording the connection. Nothing in the base listens for that event. It is there for other rulesets.
 
-**The short links add-on** selects the same event with a pattern only short links match. It doesn't touch the base. It expands the link and raises the event again, with the full invitation as the `url`:
+**The short links add-on** is selected by the same event, with a pattern only short links match. It doesn't touch the base. It expands the link and raises the event again, with the full invitation as the `url`:
 
 ```krl
 rule expand_short_link {
@@ -74,7 +74,7 @@ rule expand_short_link {
 
 The second time around, the base's pattern matches and the add-on's doesn't. A real short link service would be expanded with `http:get` and its redirect. This one uses a table so the demo works offline.
 
-**The welcome add-on** selects `invite:connection_made`. It runs after every connection, however it was made.
+**The welcome add-on** is selected by `invite:connection_made`. It runs after every connection, however it was made.
 
 A raised event is handled in the same transaction, after the rules for the current event finish. So the reply to a short link has the directives of all three rulesets, in the order the rules ran.
 
@@ -84,4 +84,4 @@ The **Try It!** window lists each file with its path on disk. Edit a file there,
 
 - Add a short link: put `"ada": "https://agents.example/invite?c_i=eyJsYWJlbCI6IkFkYSBMb3ZlbGFjZSJ9"` in the `links` table in `com.example.invitations.short_links.krl`, then accept `https://short.example/ada`.
 - Change the welcome message in `com.example.invitations.welcome.krl`.
-- Write a third add-on that selects `invite:unknown_short_link` (the short links add-on raises it whether or not anything listens) and records the links nobody could expand. Install it from a `file://` URL.
+- Write a third add-on that `invite:unknown_short_link` selects (the short links add-on raises it whether or not anything listens) and records the links nobody could expand. Install it from a `file://` URL.

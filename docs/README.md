@@ -38,7 +38,7 @@ The demos start simple (Echo, a rule answering an event) and build up to apps of
 
 ## How a ruleset is structured
 
-Behavior lives in KRL rulesets. This small one shows the parts: a `meta` block that names the ruleset and says what it shares, a `global` block of functions, and a rule that selects an event and changes the pico's state. It remembers a name sent in an event and shares a greeting function:
+Behavior lives in KRL rulesets. This small one shows the parts: a `meta` block that names the ruleset and says what it shares, a `global` block of functions, and a rule, selected by an event, that changes the pico's state. It remembers a name sent in an event and shares a greeting function:
 
 ```krl
 ruleset io.picolabs.hello_world {

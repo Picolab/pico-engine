@@ -12,7 +12,7 @@ When you finish you will be able to:
 - create and delete child picos in the developer UI
 - create and delete children from a rule with `wrangler:new_child_request` and `wrangler:child_deletion_request`
 - install a ruleset in a child with `wrangler:install_ruleset_request` and react to `wrangler:ruleset_installed`
-- keep a map of section id to the child's ECI, and say why two rules select the same event
+- keep a map of section id to the child's ECI, and say why the same event selects two rules
 - explain why a pico needs no locks
 - list children with `wrangler:children()` and query one with `wrangler:picoQuery`
 
@@ -110,7 +110,7 @@ On the Section Collection pico's **Testing** tab, `section:needed` appears as a 
 
 ### Why two rules?
 
-There are two cases when a section is needed: its pico already exists, or it has to be created. We write a rule for each, and both select `section:needed`:
+There are two cases when a section is needed: its pico already exists, or it has to be created. We write a rule for each, and `section:needed` selects both:
 
 ```krl
 rule section_already_exists {

@@ -1,6 +1,6 @@
 # Event API (Sky)
 
-Raise an event on a pico over HTTP. The channel in the URL identifies the pico; its event policy has to allow the domain and type. Rules that select on that event run, and their directives come back in the response.
+Raise an event on a pico over HTTP. The channel in the URL identifies the pico; its event policy has to allow the domain and type. Rules that event selects run, and their directives come back in the response.
 
 Sky is the current [Event Exchange Protocol](/exp/) version; the path prefix is `/sky/event/…`.
 

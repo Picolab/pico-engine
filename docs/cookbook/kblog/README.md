@@ -42,7 +42,7 @@ The [original KBlog](https://github.com/windley/KBlog) ran on the classic engine
 | KBlog Data (`a16x89`) kept the articles in an application variable | `com.example.kblog.data` keeps them in an entity variable on the blog pico. `add_article` and `new_article_added` are unchanged |
 | KBlog Posting (`a16x90`) ran only for people who had installed it in their browser | `com.example.kblog.posting` creates the author channel. The channel's policy, not who has the code, decides who can post |
 | KBlog Configuration (`a16x93`) provided the title, about text, and shared actions | `com.example.kblog.config` provides the title and text. The page layout is a component (`BlogAbout`) |
-| KBlog Tweeter (`a16x91`) tweeted new posts | Left out. A ruleset that selects `kblog:new_article_added` would be its place |
+| KBlog Tweeter (`a16x91`) tweeted new posts | Left out. A ruleset with a rule selected by `kblog:new_article_added` would be its place |
 
 ## The rulesets
 

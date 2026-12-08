@@ -2,7 +2,7 @@
 
 [Regular expressions](/krl/krl-expression-language/literals/regular-expressions) inside an eventex can be used to capture values and assign them to a variable for later use. You indicate that you want to capture a value in a regex by enclosing the part of the pattern you wish to capture in parentheses. Event expressions can use an optional setting clause to indicate the variable names for any captured values. Values are assigned to named variables in the order the captures appear in the regexes.
 
-The following eventex would select the same events as the one in the preceding example, but also capture the digits of the archive path from the URL and the value of the word following "iphone" in the title:
+The following eventex would match the same events as the one in the preceding example, but also capture the digits of the archive path from the URL and the value of the word following "iphone" in the title:
 
 ```javascript
 select when web pageview url re#/archives/(\d{4})/# title re#iphone (\w*)#i setting(year, next)

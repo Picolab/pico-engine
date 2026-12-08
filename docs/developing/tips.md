@@ -71,7 +71,7 @@ This is the most common surprise when calling a pico from outside. The channel y
 
 ### Initialize a ruleset when it's installed
 
-Rulesets often need setup: default values for entity variables, a scheduled event, a channel. Wrangler raises `wrangler:ruleset_installed` when a ruleset is installed in a pico, and a rule in your ruleset can select on that event. Always check that the ruleset that was installed is yours, or the rule runs every time *any* ruleset is installed:
+Rulesets often need setup: default values for entity variables, a scheduled event, a channel. Wrangler raises `wrangler:ruleset_installed` when a ruleset is installed in a pico, and that event can select a rule in your ruleset. Always check that the ruleset that was installed is yours, or the rule runs every time *any* ruleset is installed:
 
 ```krl
 rule initialize_ruleset {

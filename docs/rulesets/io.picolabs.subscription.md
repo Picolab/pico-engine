@@ -74,10 +74,10 @@ Request a relationship with another pico. Legacy (default): give the other pico'
 
 **Other rules on the same event:**
 
-- `createRxBusLegacySelfFailure` — selects only `wrangler subscription where (not event:attr("layer2") == true) && (event:attr("wellKnown_Tx") == wellKnown_Rx(){"id"}) or wrangler relationship where (not event:attr("layer2") == true) && (event:attr("wellKnown_Tx") == wellKnown_Rx(){"id"})`
+- `createRxBusLegacySelfFailure` — selected only by `wrangler subscription where (not event:attr("layer2") == true) && (event:attr("wellKnown_Tx") == wellKnown_Rx(){"id"}) or wrangler relationship where (not event:attr("layer2") == true) && (event:attr("wellKnown_Tx") == wellKnown_Rx(){"id"})`
 - `createRxBusLegacyFailure` — acts when `not layer2 && not hasWellKnown`
 - `createRxBusLayer2` — acts when `layer2 && target_did && (target_did != wrangler:myDid())`
-- `createRxBusLayer2SelfFailure` — selects only `wrangler subscription where (event:attr("layer2") == true) && (event:attr("target_did") == wrangler:myDid()) or wrangler relationship where (event:attr("layer2") == true) && (event:attr("target_did") == wrangler:myDid())`
+- `createRxBusLayer2SelfFailure` — selected only by `wrangler subscription where (event:attr("layer2") == true) && (event:attr("target_did") == wrangler:myDid()) or wrangler relationship where (event:attr("layer2") == true) && (event:attr("target_did") == wrangler:myDid())`
 - `createRxBusLayer2Failure` — acts when `layer2 && not target_did`
 
 <details><summary>Select expression</summary>

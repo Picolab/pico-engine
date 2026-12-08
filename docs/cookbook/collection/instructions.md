@@ -90,4 +90,4 @@ The **Try It!** window lists each file with its path on disk. Edit a file there,
 
 - Report the warmest room too: in `com.example.collection.report.krl`, add the room with the highest temperature to the map `report()` returns, and show it in the subtitle.
 - Accept visitors as well: in `com.example.collection.krl`, let `accept_member` also accept `Tx_role` `visitor`, and add a `visitors()` function like `members()`. Then on Stranger's **Testing** tab, raise `collection` `join_requested` with `wellKnown_Tx` (Rooms' well-known channel id) and `as` set to `visitor`. Stranger is accepted, and it is not counted in the report, which only asks members.
-- Have the collection react to new members: add a rule that selects `collection:member_added` and records when each member joined.
+- Have the collection react to new members: add a rule, selected by `collection:member_added`, that records when each member joined.

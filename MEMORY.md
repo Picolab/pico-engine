@@ -1616,13 +1616,13 @@ the next step runs when the upstream work actually finishes, with explicit attrs
 **KRL execution order (same ruleset):**
 - Multiple `raise` / `schedule` statements in one postlude are all enqueued, in **source order**
   (not lexicographic on the statement text).
-- When several rules in the **same ruleset** select the same event, they run in **source order**
+- When the same event selects several rules in the **same ruleset**, they run in **source order**
   (the order they are written) — deterministic. Not rule-name order: verified 2026-11-13 by
   running `zeta` before `alpha`. `select-when` registers rules as the compiled ruleset declares
   them and sorts the salient ones by that registration order.
 - `last` in a postlude stops the rest of **that ruleset's** rules for this event. Rules in other
   rulesets still run, so a gate rule only guards rules in its own ruleset.
-- What is **not** deterministic: two rules in **different rulesets** that both select the same
+- What is **not** deterministic: two rules in **different rulesets** selected by the same
   event — order is undefined.
 - Split raises across rules only when you need a **callback** or a different **select** (e.g.
   `fired` vs `else` after an action condition), not to work around a single-postlude limit.

@@ -177,11 +177,11 @@ ruleset com.example.timing_tracker {
 
 `ent:timings` is a map. Each key is a normalized number such as `N1`, and each value is a map of that timing's data. `entries` returns the values as an array, with `ordinal`, `number`, `name`, `time_out`, and `time_in` in each. It uses `defaultsTo({})`, so a query before anything has been timed returns an empty array instead of failing.
 
-**`timing_first_use`** selects *both* `timing:started` and `timing:finished`. If `ent:timings` already holds something, the rule fires and does nothing (`noop()`). Otherwise the `notfired` postlude initializes it to an empty map. Rules in one ruleset that select the same event run in the order they're written, so this one runs before the other two and they can count on the map being there. (It's belt and braces here, since `entries` already defaults the value, but it's a good habit to have an initializing rule for each entity variable.)
+**`timing_first_use`** is selected by *both* `timing:started` and `timing:finished`. If `ent:timings` already holds something, the rule fires and does nothing (`noop()`). Otherwise the `notfired` postlude initializes it to an empty map. Rules in one ruleset that select the same event run in the order they're written, so this one runs before the other two and they can count on the map being there. (It's belt and braces here, since `entries` already defaults the value, but it's a good habit to have an initializing rule for each entity variable.)
 
-**`timing_started`** selects `timing:started` when the event has a `number` attribute that matches the regular expression `n0*(\d+)` (case-insensitive). That's the letter `n`, any leading zeros, and at least one digit. `setting(ordinal_string)` binds what the parentheses captured, so `n007` gives `"7"`. The prelude builds a normalized key, `"N" + ordinal_string`. Then the condition asks whether `ent:timings` already has that key. If it **doesn't** (`notfired`), the postlude adds the entry with `time:now()` as the start. If it does, nothing happens, which is how a number can't be reused.
+**`timing_started`** is selected by `timing:started` when the event has a `number` attribute that matches the regular expression `n0*(\d+)` (case-insensitive). That's the letter `n`, any leading zeros, and at least one digit. `setting(ordinal_string)` binds what the parentheses captured, so `n007` gives `"7"`. The prelude builds a normalized key, `"N" + ordinal_string`. Then the condition asks whether `ent:timings` already has that key. If it **doesn't** (`notfired`), the postlude adds the entry with `time:now()` as the start. If it does, nothing happens, which is how a number can't be reused.
 
-**`timing_finished`** selects `timing:finished` with the same pattern and builds the same key. If the timing exists (`fired`), it sets `time_in` with a *path assignment*: `ent:timings{[key,"time_in"]} := time:now()` changes one part of one entry and leaves the rest alone.
+**`timing_finished`** is selected by `timing:finished` with the same pattern, and builds the same key. If the timing exists (`fired`), it sets `time_in` with a *path assignment*: `ent:timings{[key,"time_in"]} := time:now()` changes one part of one entry and leaves the rest alone.
 
 A rule with `if X then noop()` runs `fired` when `X` is true and `notfired` when it's false. The two rules use that opposite ways on purpose: `timing_started` acts when the key is *missing*, `timing_finished` when it's *present*.
 
@@ -216,7 +216,7 @@ rule create_app_channel {
 }
 ```
 
-`wrangler:ruleset_installed` is the first event a ruleset sees, and every ruleset on the pico sees it when *any* ruleset is installed, so the `where` clause selects only your own install. `ui:create_app_channel(tags, domains, queries, app_rid)` makes a channel that:
+`wrangler:ruleset_installed` is the first event a ruleset sees, and every ruleset on the pico sees it when *any* ruleset is installed, so the `where` clause lets only your own install select the rule. `ui:create_app_channel(tags, domains, queries, app_rid)` makes a channel that:
 
 - allows events only in the `timing` domain
 - allows queries on `com.example.timing_tracker` (`null` means every shared function) plus `io.picolabs.xmlui`'s `file`, which the page shell needs

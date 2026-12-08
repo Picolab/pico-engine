@@ -41,7 +41,7 @@ rule install_app {
 
 `absoluteURL: meta:rulesetURI` with a `rid` installs `<rid>.krl` from the folder the bootstrap came from, so the app installs the same way from the engine, from GitHub, or from a `file://` URL. `config` becomes the app's `meta:rulesetConfig`.
 
-**The app's install rule** selects its own install (the `where` keeps it from running when other rulesets are installed later), and also an event you can send to run it again:
+**The app's install rule** is selected by its own install (the `where` keeps it from running when other rulesets are installed later), and also by an event you can send to run it again:
 
 ```krl
 rule set_up_channel {
@@ -70,6 +70,6 @@ When there is no channel yet, `create_channel` makes one. `updateChannel` keeps 
 
 The **Try It!** window lists each file with its path on disk. Edit a file there, click **Flush**, and use the page.
 
-- Add a documented rule to `com.example.visitors.krl` that selects `visitor waved`. After **Flush**, `visitor/waved` on the page's channel is refused. Click **Run the channel rule again**: now it is allowed.
+- Add a documented rule to `com.example.visitors.krl` that `visitor waved` selects. After **Flush**, `visitor/waved` on the page's channel is refused. Click **Run the channel rule again**: now it is allowed.
 - Change the greeting word in the bootstrap's `install_app`, and run the demo again in a new child.
 - Make the bootstrap uninstall itself when it's done, by raising `wrangler:uninstall_ruleset_request` with `{"rid": meta:rid}` after the app is installed. The app still works. The Try It! tab loses track of it, though, because it asks the bootstrap's `tryIt()` for progress.

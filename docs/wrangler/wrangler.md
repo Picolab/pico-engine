@@ -30,7 +30,7 @@ Wrangler's `createChild` rule creates the child pico with the developer UI rules
 
 Then, in the parent, Wrangler raises `wrangler:new_child_created`, with the child's family channel (`eci`) and its UI channel (`uiEci`). When the child has finished setting up, it raises `wrangler:pico_initialized` for itself and sends `wrangler:child_initialized` to its parent.
 
-Any other attributes on the request (`task_id` above) are passed through: they arrive on the child with `pico_created`, and come back to the parent with `new_child_created` and `child_initialized`. That's how a parent tells its new children apart. The parent selects `child_initialized` with a `where` on its own attribute, and gets the child's `eci` to send it more events, such as an `install_ruleset_request`. See the [Child pico tasks](/cookbook/child_tasks/) demo.
+Any other attributes on the request (`task_id` above) are passed through: they arrive on the child with `pico_created`, and come back to the parent with `new_child_created` and `child_initialized`. That's how a parent tells its new children apart. On the parent, `child_initialized` selects a rule with a `where` on its own attribute, and gets the child's `eci` to send it more events, such as an `install_ruleset_request`. See the [Child pico tasks](/cookbook/child_tasks/) demo.
 
 `new_child_request` also takes an optional `policyCeiling`: a map that limits the channel policies the child may ever have. It can't exceed the parent's own ceiling.
 
@@ -187,7 +187,7 @@ Either form takes an optional `config` map, which the installed ruleset reads as
 
 The engine fetches and compiles the source before installing it. If it doesn't compile, Wrangler raises `wrangler:ruleset_install_failed` with the `url`, `rid`, and the compiler's `errors` and `warnings`. If it installs, and the ruleset wasn't already on this pico, Wrangler raises `wrangler:ruleset_installed` with `rids`, an array holding the installed rid. Installing a ruleset that is already installed updates it to the latest source without raising `ruleset_installed`.
 
-`ruleset_installed` is the first event a newly installed ruleset sees, so it's the place to set up state. Every ruleset on the pico sees the event when any ruleset is installed, so select only your own:
+`ruleset_installed` is the first event a newly installed ruleset sees, so it's the place to set up state. Every ruleset on the pico sees the event when any ruleset is installed, so let it select your rule only for your own install:
 
 ```krl
 rule initialize_state {

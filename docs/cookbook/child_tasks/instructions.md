@@ -30,7 +30,7 @@ The runner never does the work itself. It is a chain of events:
      {"name": "Task " + key, "task_id": key, "n": n}
    ```
 
-2. **`wrangler:child_initialized`.** Wrangler raises this on the parent when the child is set up. It carries the same extra attributes, plus `eci`, the parent's channel to the child. `hand_off_task` selects on it only when `task_id` is present, so it ignores children created for other reasons. Then it sends the child an `install_ruleset_request` for the worker, again with `task_id` and `n`:
+2. **`wrangler:child_initialized`.** Wrangler raises this on the parent when the child is set up. It carries the same extra attributes, plus `eci`, the parent's channel to the child. It selects `hand_off_task` only when `task_id` is present, so that rule ignores children created for other reasons. Then it sends the child an `install_ruleset_request` for the worker, again with `task_id` and `n`:
 
    ```krl
    event:send({
@@ -43,7 +43,7 @@ The runner never does the work itself. It is a chain of events:
 
    `absoluteURL: meta:rulesetURI` with a `rid` installs `com.example.task_worker.krl` from the folder the runner came from.
 
-3. **`wrangler:ruleset_installed`, on the child.** The attributes of the install request come through on this event. `do_task` in the worker selects on its own install, counts the primes, sends `task:done` to `wrangler:parent_eci()`, and raises `wrangler:ready_for_deletion`.
+3. **`wrangler:ruleset_installed`, on the child.** The attributes of the install request come through on this event. Its own install selects `do_task` in the worker, which counts the primes, sends `task:done` to `wrangler:parent_eci()`, and raises `wrangler:ready_for_deletion`.
 
 4. **`task:done`, on the parent.** `task_done` records the result.
 

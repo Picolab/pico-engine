@@ -1,6 +1,6 @@
 # Echo
 
-The smallest useful pico: it answers events. An event arrives on a channel, a rule selects on it, and the rule's action is a **directive**, a named piece of data returned to whoever sent the event. Echo has two rules. `echo:hello` answers "Hello World", and `echo:message` answers with whatever `input` it was sent.
+The smallest useful pico: it answers events. An event arrives on a channel, it selects a rule, and the rule's action is a **directive**, a named piece of data returned to whoever sent the event. Echo has two rules. `echo:hello` answers "Hello World", and `echo:message` answers with whatever `input` it was sent.
 
 A page served by the pico sends both events and shows the answer. The same events work from `curl`, which shows that a pico's events are plain HTTP.
 

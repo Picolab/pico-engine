@@ -178,7 +178,7 @@ function renderOperation (op, rid, dup) {
     for (const r of op.alsoSelectedBy) {
       const sel = (r.select || '').replace(/\s+/g, ' ').replace(/^select when /, '')
       const gate = r.condition ? ' — acts when ' + code(r.condition)
-        : /\bwhere\b|re#/.test(sel) ? ' — selects only ' + code(sel)
+        : /\bwhere\b|re#/.test(sel) ? ' — selected only by ' + code(sel)
           : ''
       out.push('- ' + code(r.rule) + gate)
     }

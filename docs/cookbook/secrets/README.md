@@ -3,7 +3,7 @@
 Rulesets that use outside services need secrets: API keys, passwords, webhook URLs with tokens in them. Those don't belong in KRL source, which ends up in repositories and on web servers. There are two ways to get a secret into a ruleset instead:
 
 - **Install configuration.** `wrangler:install_ruleset_request` takes a `config` map, and the ruleset reads it as `meta:rulesetConfig`.
-- **An event.** A rule selects an event the operator sends, and keeps the secret in an entity variable.
+- **An event.** An event the operator sends selects a rule, which keeps the secret in an entity variable.
 
 Either way, the secret is not as hidden as it might seem. This demo shows both ways and where the secret can still be seen.
 

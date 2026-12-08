@@ -32,7 +32,7 @@ Not allowed by channel policy: query io.picolabs.pico-engine-ui/needsStartupLayo
 
 ## What ties wrangler and the engine to the UI today
 
-1. **Wrangler setup on a UI event.** `pico_root_created`, `ensure_discovery_channel_on_setup` and `didcomm_init_routes_on_setup` select `engine_ui setup`. The `discovery` channel is also ensured on `wrangler pico_initialized`, on wrangler's own `ruleset_installed`, and on `engine started`. The root identity and the DIDComm trust-ping routes are set **only** on `engine_ui setup`.
+1. **Wrangler setup on a UI event.** `pico_root_created`, `ensure_discovery_channel_on_setup` and `didcomm_init_routes_on_setup` are selected by `engine_ui setup`. The `discovery` channel is also ensured on `wrangler pico_initialized`, on wrangler's own `ruleset_installed`, and on `engine started`. The root identity and the DIDComm trust-ping routes are set **only** on `engine_ui setup`.
 2. **Child creation.** `bootstrapNewChild` installs the parent's UI ruleset in the child, waits (`ctx:eventQuery`) on the child's `engine_ui setup` for its `uiECI`, and sends the child's UI `engine_ui box` (name, color, `parentUiEci`). `src/subtreeWrangler.ts` does the same for imports.
 3. **The engine.**
    - `provisionRoot` installs every bundled ruleset directly, UI first. It creates the root's UI channel and raises `engine_ui setup` on it. An optional bootstrap ruleset is installed through `engine_ui install` (on the UI channel), so that `ruleset_installed` fires.
@@ -45,8 +45,8 @@ Not allowed by channel policy: query io.picolabs.pico-engine-ui/needsStartupLayo
 ### 1. Wrangler's setup event: `wrangler pico_setup`
 
 - **Name:** `wrangler pico_setup`. It fits `pico_created`, `pico_initialized` and `pico_imported`, and isn't confused with the UI's `engine_ui setup`.
-- **The rules that move:** `pico_root_created`, `ensure_discovery_channel_on_setup` and `didcomm_init_routes_on_setup` select `wrangler pico_setup` instead of `engine_ui setup`. Their guards stay, so each is idempotent: the root-identity guard (no `ent:id`, no `ent:parent_eci`), the discovery null check, and `addRoute`, which overwrites.
-- **Wrangler stops selecting `engine_ui setup` completely**, with no transition period. Layering says wrangler can't depend on a UI event.
+- **The rules that move:** `pico_root_created`, `ensure_discovery_channel_on_setup` and `didcomm_init_routes_on_setup` are selected by `wrangler pico_setup` instead of `engine_ui setup`: their `select when` names the new event. Their guards stay, so each is idempotent: the root-identity guard (no `ent:id`, no `ent:parent_eci`), the discovery null check, and `addRoute`, which overwrites.
+- **`engine_ui setup` no longer selects any wrangler rule**, with no transition period. Layering says wrangler can't depend on a UI event.
 - **Who raises it:**
   - **Children and imports: wrangler itself.** `initialize_child_after_creation` (on `wrangler pico_created`) ends its `fired` with `raise wrangler event "pico_setup"`. Every child gets `pico_created`, both from `bootstrapNewChild` and from `subtreeWrangler.ts` for imports. So neither the parent nor the engine has to raise anything, and the setup can't be skipped. `ent:parent_eci` is set earlier in the same postlude, so `pico_root_created` stays a no-op on children.
   - **Root: the engine.** `provisionRoot` raises `wrangler pico_setup` on the root's `system,self` channel, not the UI channel. That's a family channel; the implementer confirms `pf.eventWait` on it isn't refused by a policy, and otherwise passes the root as the sender (the `fromPicoId` argument, as `subtreeWrangler.ts` does). `provisionRoot` keeps raising `engine_ui setup` for the UI ruleset, which is the developer UI's own step.
@@ -66,7 +66,7 @@ Alternatives for who puts the UI on a child:
 - Drop the UI ruleset lookup, `parentUiEci`, the `uiECI` query and `engine_ui box`.
 - Return `{"eci": newEci}`. `new_child_created` still carries `eci`, `name` and the passed-through attributes (including `backgroundColor`), but no `uiEci`.
 
-**UI ruleset (on the parent), `remember_child_ui_eci` reworked**, still selecting `wrangler new_child_created`:
+**UI ruleset (on the parent), `remember_child_ui_eci` reworked**, still selected by `wrangler new_child_created`:
 
 1. Send the child `wrangler install_ruleset_request` with the URL and config of the parent's own installed copy of the UI ruleset, read from `ctx:rulesets`. This is the same lookup `bootstrapNewChild` does today, moved into the UI ruleset. Send it with `ctx:event` on the family ECI.
 2. Wait on `ctx:eventQuery(eci=familyEci, domain="engine_ui", name="setup", rid=ctx:rid, queryName="uiECI")`. The child's queue is FIFO, so the setup runs after the install (and after `pico_created` and the PDS and subscription installs it raises).
@@ -80,7 +80,7 @@ Alternatives for who puts the UI on a child:
 
 **Policy and imports:**
 
-- **A parent without the UI** gets children without the UI, and nothing on it selects `new_child_created` for that purpose.
+- **A parent without the UI** gets children without the UI, and `new_child_created` selects nothing on it for that purpose.
 - **A child of a UI parent always gets the UI.** That's the developer experience today, and the Picos page needs it to draw the tree.
 - **Import (`subtreeWrangler.ts`)** follows the same path. It creates the child with wrangler only, sends `pico_created`, waits for PDS and subscription as now, and sends `new_child_created` to the parent without `uiEci`. The parent's UI does the rest.
 - **Unchanged:** the remaining UI startup rules (`backfill_child_ui_eci`, `prune_stale_child_ui_ecis`, `forget_child_ui_eci`). `backfill_child_ui_eci` already copes with a child that has no UI: its query returns nothing, and the child is left out of the map.
@@ -101,7 +101,7 @@ Alternatives for who puts the UI on a child:
 - A pico whose UI was uninstalled stays without it.
 - Rename it (e.g. `refreshInstalledUi`) and say so in its doc comment.
 
-**`engine started`** goes to the root on its `system,self` channel instead of the UI channel. The event belongs to the engine; any ruleset may select it. Keeping it below the root is out of scope.
+**`engine started`** goes to the root on its `system,self` channel instead of the UI channel. The event belongs to the engine; it may select rules in any ruleset. Keeping it below the root is out of scope.
 
 **What stays on the root's UI channel, and why that's allowed:**
 

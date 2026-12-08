@@ -461,7 +461,7 @@ rule reject_everything_else {
 
 The first rule is selected only when `Rx_role` is `student` and `Tx_role` is `section`. If the request carries a `section_id`, the rule records the relationship in `ent:classes`, a map from relationship `Id` to section id, and approves. The relationship is now established at both ends.
 
-`last` ends the processing of this event in this ruleset, and it's essential. Both rules select the same event, and rules run in the order they're written, so the accepting rule must come first. If it fired, the rejecting rule must not run, or the student would approve and reject the same request. A request this ruleset doesn't recognize falls to `reject_everything_else`, which raises `wrangler:inbound_rejection` to refuse it.
+`last` ends the processing of this event in this ruleset, and it's essential. The same event selects both rules, and rules run in the order they're written, so the accepting rule must come first. If it fired, the rejecting rule must not run, or the student would approve and reject the same request. A request this ruleset doesn't recognize falls to `reject_everything_else`, which raises `wrangler:inbound_rejection` to refuse it.
 
 ### A class list
 

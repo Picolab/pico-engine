@@ -31,7 +31,7 @@ With this technique, every use of `ent:owners` in the ruleset needs `defaultsTo`
 
 ## Initialize it in a guard rule
 
-Put a rule before the others that select the same event, and have it create the variable when it is missing:
+Put a rule before the others that the same event selects, and have it create the variable when it is missing:
 
 ```krl
 rule guard_owners_map {
@@ -43,7 +43,7 @@ rule guard_owners_map {
 }
 ```
 
-Rules in one ruleset that select the same event run in the order they are written, so this one runs first. The rules after it can then use a path assignment, which is also faster for a large map:
+Rules in one ruleset that the same event selects run in the order they are written, so this one runs first. The rules after it can then use a path assignment, which is also faster for a large map:
 
 ```krl
 rule owner_token {
@@ -62,7 +62,7 @@ Functions still need `defaultsTo`, in case a query arrives before any event does
 
 ## Initialize it when the ruleset is installed
 
-A rule that selects the ruleset's own `wrangler:ruleset_installed` runs before anything else can use the ruleset:
+A rule selected by the ruleset's own `wrangler:ruleset_installed` runs before anything else can use the ruleset:
 
 ```krl
 rule initialization {

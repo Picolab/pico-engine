@@ -98,5 +98,5 @@ Its query policy allows every page, including Post, plus the posting ruleset's `
 The **Try It!** window lists each file with its path on disk. Edit a file there, click **Flush**, and reload the page.
 
 - Rename the blog: change the string `blogtitle` returns in `com.example.kblog.config.krl`, flush it, and reload. The pages call the configuration module each time they are generated, so only the module needs flushing.
-- Put back the tweeter as a new ruleset whose rule selects `kblog:new_article_added`, records each title, and sends a directive named after itself. Install it from a `file://` URL and post: the event path gets a fourth name, with no change to the other rulesets.
+- Put back the tweeter as a new ruleset whose rule, selected by `kblog:new_article_added`, records each title, and sends a directive named after itself. Install it from a `file://` URL and post: the event path gets a fourth name, with no change to the other rulesets.
 - Add a word limit: a rule in `com.example.kblog.posting.krl` that rejects bodies over 200 words. Make `handle_submit` skip them too, so only one of the two rules runs.

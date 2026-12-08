@@ -245,7 +245,7 @@ Entity variables are per pico. Make a second pico, install the same ruleset on i
 
 1. **A greeting that remembers.** Add a rule that answers `hello:greet` with `Hello` and the name stored by the first, single-name version of this ruleset. Store with `ent:name`, and use `||` so an empty name falls back to `"Monkey"`.
 2. **Last seen.** Record the time of each visit with `ent:users{[id, "last_visit"]} := time:now()`, and add a function that returns it. (`time:now()` is in the [time library](/krl/libraries/time).)
-3. **Forget one.** Add a rule that selects `hello:forget` and removes just one id. A path assignment can set the visit count to `0` or a name to an empty string. To remove the whole entry, assign the map without it: `ent:users := ent:users.delete([id])`. Compare the two.
+3. **Forget one.** Add a rule, selected by `hello:forget`, that removes just one id. A path assignment can set the visit count to `0` or a name to an empty string. To remove the whole entry, assign the map without it: `ent:users := ent:users.delete([id])`. Compare the two.
 4. **Total visits.** Add a function, `total_visits`, that adds up every user's visits. You'll want `users().values()` (the [map operators](/krl/krl-expression-language/operators/map-operators)) and `reduce`. Use `defaultsTo(0)` for users who have never visited.
 5. **A guard.** Make `visit` refuse an unknown id: do nothing, and log a warning, unless `ent:users{id}` exists. Where does the check go: the condition, the `pre`, or the postlude?
 6. **A counter that can be zero.** Write `starting = ent:count || 5` for a counter, then store `0` in `ent:count`. What does `starting` give, and why? Fix it.

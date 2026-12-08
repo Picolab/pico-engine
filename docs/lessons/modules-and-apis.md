@@ -151,7 +151,7 @@ Uses the io.picolabs.tmdb module. The API key is install configuration.
 ```
 
 - `popular` calls the module function like any function, and maps each movie to its title. It's in `shares`, so it's also a query on this pico's channels.
-- The rule `rate_movie` selects `movie:rating_given`, and its one action is the module's `tmdb:rateMovie`. The `setting(status)` clause catches what the action returned, the HTTP status code. The `fired` postlude stores the rating and the status with path assignments, `ent:ratings{[movie_id, "rating"]} := rating`, so one movie's entry is updated without touching the others.
+- `movie:rating_given` selects the rule `rate_movie`, and its one action is the module's `tmdb:rateMovie`. The `setting(status)` clause catches what the action returned, the HTTP status code. The `fired` postlude stores the rating and the status with path assignments, `ent:ratings{[movie_id, "rating"]} := rating`, so one movie's entry is updated without touching the others.
 - `with api_key = meta:rulesetConfig{"tmdb_api_key"}` is where the key comes from. See the next section.
 
 ## Where the secret comes from
@@ -191,7 +191,7 @@ To change the key, uninstall `com.example.my_movie_app` and install it again wit
 
 Twilio sends SMS messages from a web API. Build a module for it, in two steps. Twilio's endpoint is `POST https://api.twilio.com/2010-04-01/Accounts/<account_sid>/Messages.json`, with HTTP basic authentication (account sid and auth token), and form fields `From`, `To`, and `Body`.
 
-1. **Keys as parameters.** Write `io.picolabs.twilio_v1`, which `provides` a user-defined action `send_sms(to, from, message, account_sid, auth_token)`. Give the module a rule that selects `test:new_message` and calls the action with the attributes, so you can try it from the Testing tab with a Twilio test account.
+1. **Keys as parameters.** Write `io.picolabs.twilio_v1`, which `provides` a user-defined action `send_sms(to, from, message, account_sid, auth_token)`. Give the module a rule, selected by `test:new_message`, that calls the action with the attributes, so you can try it from the Testing tab with a Twilio test account.
 2. **Keys as configuration.** Write `io.picolabs.twilio_v2`: `configure using account_sid = "" auth_token = ""` and `provides send_sms`, with action `send_sms(to, from, message)`. Then write `com.example.use_twilio`, which uses the module with `with account_sid = meta:rulesetConfig{"twilio_account_sid"}` and `auth_token = meta:rulesetConfig{"twilio_auth_token"}`, and has the `test:new_message` rule. Install both, with the keys in the config.
 
 Compare the two. In which are the secrets in the event's attributes, and in which are they in install configuration? Use the Logging tab. The [http library](/krl/libraries/http) documents `auth`, `form`, and `setting`.

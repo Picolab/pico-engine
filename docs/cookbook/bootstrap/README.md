@@ -3,7 +3,7 @@
 Two habits make a KRL app easy to install:
 
 - **A bootstrap ruleset.** An app of several rulesets has an install order: a ruleset that uses another as a module can't be installed before it. A bootstrap ruleset knows the order. Installed on a pico, it installs the others one at a time, each when the `wrangler:ruleset_installed` event for the one before arrives, and gives each its configuration. Every Try It! demo starts this way.
-- **A channel made on install.** An app ruleset creates the channel its users need from a rule that selects its own `wrangler:ruleset_installed`. That rule updates the channel if it already exists, so reinstalling doesn't pile up channels or change the channel id people are using.
+- **A channel made on install.** An app ruleset creates the channel its users need from a rule selected by its own `wrangler:ruleset_installed`. That rule updates the channel if it already exists, so reinstalling doesn't pile up channels or change the channel id people are using.
 
 This demo is a small visitor log. The bootstrap installs a formatting module and then the app, with a greeting in its install configuration. The app creates its channel with a policy built from its own schema. The schema lists only documented rules and functions, so the channel allows exactly the ruleset's documented API.
 

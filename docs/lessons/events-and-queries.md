@@ -115,7 +115,7 @@ You get JSON back:
 }
 ```
 
-Those are the **directives** from every rule the event ran. The sender asked nothing of a function: the rule `hello_world` selected the event and answered with `say`.
+Those are the **directives** from every rule the event ran. The sender asked nothing of a function: the event selected the rule `hello_world`, which answered with `say`.
 
 <img src="/lessons/_media/19791904-echo-hello.png" alt="The directives returned by an echo:hello event, shown in a browser" width="50%">
 
@@ -203,7 +203,7 @@ Send `echo:hello` with `name` set to `Ada`. Then open the **Logging** tab. It li
 
 <img src="/lessons/_media/19791904-root-pico-logging.png" alt="The Logging tab listing the transactions for an event and a query, with klog output" width="50%">
 
-The **Filters** button narrows the list: by ruleset, by `domain:type`, errors only, or transactions that logged `klog`. The tab follows new transactions as they arrive. You'll use it constantly: if a rule didn't run, this is where you find out why. Rules that didn't select an event are shown with their `select` text, so you can see what they were waiting for.
+The **Filters** button narrows the list: by ruleset, by `domain:type`, errors only, or transactions that logged `klog`. The tab follows new transactions as they arrive. You'll use it constantly: if a rule didn't run, this is where you find out why. Rules the event didn't select are shown with their `select` text, so you can see what they were waiting for.
 
 `klog` also works inside a rule's postlude, and KRL has explicit [log statements](/krl/rulesets/rules/postlude/explicit-logging) with levels.
 
@@ -214,7 +214,7 @@ The **Filters** button narrows the list: by ruleset, by `domain:type`, errors on
 1. Create a new channel (any tags you like, same event and query policy as before). Send an event on it. Do you get the same result? Why or why not?
 2. Delete that channel. Resend the event using the deleted ECI. What happens? Why?
 3. Send the event `ecco/hello` (note the spelling) to your pico. What do you observe? Why?
-4. Add a rule that selects `echo/monkey` and answers `"Hello Monkey"` unless an attribute `name` is given, in which case it answers `"Hello "` plus that name. Hint: `.defaultsTo()`. Use `.klog()` on the value you use.
+4. Add a rule, selected by `echo/monkey`, that answers `"Hello Monkey"` unless an attribute `name` is given, in which case it answers `"Hello "` plus that name. Hint: `.defaultsTo()`. Use `.klog()` on the value you use.
 5. Repeat the previous exercise with the ternary conditional (`=>` / `|`) instead of `.defaultsTo()`.
 6. Create a second channel whose query policy allows only `hello` and whose event policy allows nothing (`{"allow": [], "deny": []}`). Show that the query works and the event is refused. Where in the Logging tab do you see the refusal?
 
@@ -222,7 +222,7 @@ The **Filters** button narrows the list: by ruleset, by `domain:type`, errors on
 
 These presume [Pico State](/lessons/pico-state) and [Modules and External APIs](/lessons/modules-and-apis). Come back after those lessons.
 
-1. Write and install a ruleset `track_trips` with a rule `process_trips` that selects `car:new_trip` with attribute `mileage` and answers a directive `trip` with option `trip_length` set to that mileage.
+1. Write and install a ruleset `track_trips` with a rule `process_trips`, selected by `car:new_trip` with attribute `mileage`, that answers a directive `trip` with option `trip_length` set to that mileage.
 2. Create a pico that represents a car and install `track_trips` on it. Test with and without `mileage`.
 3. Tighten the select so the rule only runs when `mileage` is a positive number (hint: the `as` operator).
 4. Have `process_trips` raise `explicit:trip_processed` with the same attributes (`event:attrs`).
@@ -232,7 +232,7 @@ These presume [Pico State](/lessons/pico-state) and [Modules and External APIs](
 
 ## What you learned
 
-- Events report that something happened. Rules select them by domain and type, and answer with directives.
+- Events report that something happened. They select rules by domain and type, and the rules answer with directives.
 - Queries read state with no side effects, by calling a function listed in `shares`.
 - Channels carry both, and a channel's policy decides what it accepts. Tags help you find channels.
 - URLs: `/sky/event/<eci>/<eid>/<domain>/<type>` and `/sky/query/<eci>/<rid>/<function>`.

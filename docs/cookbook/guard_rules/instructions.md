@@ -45,11 +45,11 @@ rule archive_needed {
 }
 ```
 
-`create_archive` selects `archive:creation_approved` and asks wrangler for the child. Nothing else raises that event, so the work happens once. When wrangler raises `child_initialized`, `archive_initialized` records the archive, installs the store ruleset on it, and raises `archive:archive_created`.
+`archive:creation_approved` selects `create_archive`, which asks wrangler for the child. Nothing else raises that event, so the work happens once. When wrangler raises `child_initialized`, `archive_initialized` records the archive, installs the store ruleset on it, and raises `archive:archive_created`.
 
 **Why `ent:creating`.** The archive doesn't exist until `child_initialized` arrives, which is a separate event that comes later. The five requests the bootstrap raises are all handled before then. Checking only `ent:archive_eci` would let all five through. The flag is set the moment the guard approves, so the second request already sees it.
 
-**The gate.** `require_archive` and `store_note` both select `archive:note_added`. Rules in one ruleset that select the same event run in the order they are written, so the gate runs first. When there is no archive, it answers and runs `last`:
+**The gate.** `archive:note_added` selects both `require_archive` and `store_note`. Rules in one ruleset that the same event selects run in the order they are written, so the gate runs first. When there is no archive, it answers and runs `last`:
 
 ```krl
 rule require_archive {

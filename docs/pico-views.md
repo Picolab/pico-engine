@@ -120,7 +120,7 @@ global {
 }
 ```
 
-The matching rule selects `guestbook signed`. After it fires, `entries.refetch()` reloads the table. The full ruleset is `demos/xmlui/com.example.guestbook.krl`.
+`guestbook signed` selects the matching rule. After it fires, `entries.refetch()` reloads the table. The full ruleset is `demos/xmlui/com.example.guestbook.krl`.
 
 ## App channel
 

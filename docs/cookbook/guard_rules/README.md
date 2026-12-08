@@ -4,7 +4,7 @@ Events can arrive more than once: a person clicks twice, a script retries, two p
 
 This demo's pico needs exactly one child pico, its Archive. Ask for the archive as often as you like: the guard lets one request through.
 
-It also shows a **gate rule**: a rule placed before others that selects the same event, and stops them with `last` when they can't run yet. Here, notes go into the archive, so the gate refuses them until the archive exists. This is the shape of the "authorize, then use" pattern, where the gate starts an authorization instead of refusing.
+It also shows a **gate rule**: a rule placed before others that the same event selects, which stops them with `last` when they can't run yet. Here, notes go into the archive, so the gate refuses them until the archive exists. This is the shape of the "authorize, then use" pattern, where the gate starts an authorization instead of refusing.
 
 To run it, follow the [instructions](/cookbook/guard_rules/instructions).
 

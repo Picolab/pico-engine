@@ -5,7 +5,7 @@ A pico does what its installed rulesets do, so installing another ruleset is how
 - **Each rule does one thing.** When reacting to an event takes several steps, one rule raises an event that starts the next.
 - **No rule ends the chain.** A rule that finishes its work raises an event saying so, even if nothing listens yet. Later, another ruleset can.
 
-This demo's base ruleset accepts invitations: URLs with a `c_i` parameter that encodes who is inviting. Two add-on rulesets layer on top without changing it. One accepts short links the base doesn't recognize. It selects the same event with its own URL pattern, expands the link, and raises the event again with the full invitation. The other welcomes each new connection by reacting to the event the base raises when it is done.
+This demo's base ruleset accepts invitations: URLs with a `c_i` parameter that encodes who is inviting. Two add-on rulesets layer on top without changing it. One accepts short links the base doesn't recognize. It is selected by the same event with its own URL pattern, expands the link, and raises the event again with the full invitation. The other welcomes each new connection by reacting to the event the base raises when it is done.
 
 To run it, follow the [instructions](/cookbook/layered_rulesets/instructions).
 

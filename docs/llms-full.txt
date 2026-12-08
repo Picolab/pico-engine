@@ -167,7 +167,7 @@ The engine listens on port 3000 by default, so the examples here use `http://loc
 
 # Way of the Pico
 
-**[Phil Windley](https://www.windley.com)**, creator of the pico model. This is an introduction, in the first person, to how the model wants to be used.
+#### **[Phil Windley](https://www.windley.com)**, creator of the pico model. 
 
 Programming models shape how builders think, and that is still true when the builder is a coding agent. Picos are a programming model far enough from the mainstream that most developers, human or not, start out writing them like a web service with a database. This page is that mindset: where picos came from, what they borrow from actors and Smalltalk, and the habits of thought that make them easy to work with instead of strange. It is not a tutorial. The [Pico Labs documentation](https://picolabs.atlassian.net/wiki/spaces/docs/overview) and the [pico overview](/pico-overview) in the [engine repo](https://github.com/Picolab/pico-engine) cover what picos are and how to program them.
 
@@ -285,7 +285,7 @@ A garden is a better picture of this than a building. Nobody redeploys a garden;
 
 Picos don't wait. When one pico sends an event to another, it doesn't block for an answer; it goes on handling its own events, and any response arrives later as another event. This is the part of pico programming that trips up developers most, because most of us learned to write code where a call returns a value and the next line can use it.
 
-The pico way is to make the conversation explicit. If a rule needs another pico to do something and wants to know when it's done, it sends the request along with a callback channel and a correlation id (`rcn`), stashes the context it will need under that id, and finishes the work in a separate rule that selects on the callback. [Manifold](https://github.com/Picolab/manifold-api) uses this pattern everywhere: an app asks Manifold to create a thing pico, passes its own callback channel and an `rcn`, and completes its setup when the `thing_created` event comes back. The tempting alternative is to schedule an event a few seconds out and hope the work is done by then. Hope isn't a coordination mechanism.
+The pico way is to make the conversation explicit. If a rule needs another pico to do something and wants to know when it's done, it sends the request along with a callback channel and a correlation id (`rcn`), stashes the context it will need under that id, and finishes the work in a separate rule that the callback selects. [Manifold](https://github.com/Picolab/manifold-api) uses this pattern everywhere: an app asks Manifold to create a thing pico, passes its own callback channel and an `rcn`, and completes its setup when the `thing_created` event comes back. The tempting alternative is to schedule an event a few seconds out and hope the work is done by then. Hope isn't a coordination mechanism.
 
 Errors are events too. A rule that fails can't throw an exception up a call stack, because there is no call stack between picos. Instead, rules raise error events that other rules can handle, retry, or report to the owner. Once you stop expecting answers on the next line, asynchrony stops feeling like a burden and starts looking like the way the world already works. My sensor doesn't wait for me to read its temperature, and when I drop my truck off at the shop, I don't stand at the counter until it's fixed; I leave a phone number, they give me a work order, and they call when it's ready.
 
@@ -613,7 +613,7 @@ The trade-off: rulesets on your disk aren't visible inside the container unless 
 
 ## 3. The published image
 
-Each release is published to Amazon ECR Public at [`public.ecr.aws/f0m0d1a1/pico-engine`](https://gallery.ecr.aws/f0m0d1a1/pico-engine). `latest` is the current release, and version tags such as `1.10.2` name a specific one. The image is built for **Linux ARM64**. It runs natively on Apple silicon Macs and AWS Graviton; on an Intel or AMD machine use [Docker on your machine](#_2-docker-on-your-machine) to build your own.
+Each release is published to Amazon ECR Public at [`public.ecr.aws/f0m0d1a1/pico-engine`](https://gallery.ecr.aws/f0m0d1a1/pico-engine). `latest` is the current release, and version tags such as `1.10.4` name a specific one. The image is built for **Linux ARM64**. It runs natively on Apple silicon Macs and AWS Graviton; on an Intel or AMD machine use [Docker on your machine](#_2-docker-on-your-machine) to build your own.
 
 ```sh
 docker run -p 3001:3000 \
@@ -1055,7 +1055,7 @@ This is the most common surprise when calling a pico from outside. The channel y
 
 ### Initialize a ruleset when it's installed
 
-Rulesets often need setup: default values for entity variables, a scheduled event, a channel. Wrangler raises `wrangler:ruleset_installed` when a ruleset is installed in a pico, and a rule in your ruleset can select on that event. Always check that the ruleset that was installed is yours, or the rule runs every time *any* ruleset is installed:
+Rulesets often need setup: default values for entity variables, a scheduled event, a channel. Wrangler raises `wrangler:ruleset_installed` when a ruleset is installed in a pico, and that event can select a rule in your ruleset. Always check that the ruleset that was installed is yours, or the rule runs every time *any* ruleset is installed:
 
 ```krl
 rule initialize_ruleset {
@@ -1435,7 +1435,7 @@ The standard example is `wrangler:ruleset_installed`, raised when a ruleset is i
 select when wrangler ruleset_installed where event:attr("rids") >< meta:rid
 ```
 
-Another example is creating a child. A rule that asks wrangler for a child with `raise wrangler event "new_child_request"` gets `wrangler:new_child_created` back, but so does any other rule in any ruleset that selects it, whether or not it asked. Correlate with an attribute that passes through, such as `meta:txnId`, which is unique to this schedule:
+Another example is creating a child. A rule that asks wrangler for a child with `raise wrangler event "new_child_request"` gets `wrangler:new_child_created` back, but so does any other rule it selects, in any ruleset, whether or not that rule asked. Correlate with an attribute that passes through, such as `meta:txnId`, which is unique to this schedule:
 
 ```krl
 rule make_child {
@@ -1468,7 +1468,7 @@ rule send_twilio_sms_message {
 
 This rule is **not** triggered by raising `twilio:send_twilio_sms_message`. That's a common mistake: rules aren't procedures that you call by raising an event named after them. Raise the event the rule selects on, `twilio:new_sms_message`.
 
-When two rules select the same event, both are scheduled, in the order written. That makes this pattern work:
+When the same event selects two rules, both are scheduled, in the order written. That makes this pattern work:
 
 ```krl
 rule check_for_a_known_number {
@@ -1819,7 +1819,7 @@ With this technique, every use of `ent:owners` in the ruleset needs `defaultsTo`
 
 ## Initialize it in a guard rule
 
-Put a rule before the others that select the same event, and have it create the variable when it is missing:
+Put a rule before the others that the same event selects, and have it create the variable when it is missing:
 
 ```krl
 rule guard_owners_map {
@@ -1831,7 +1831,7 @@ rule guard_owners_map {
 }
 ```
 
-Rules in one ruleset that select the same event run in the order they are written, so this one runs first. The rules after it can then use a path assignment, which is also faster for a large map:
+Rules in one ruleset that the same event selects run in the order they are written, so this one runs first. The rules after it can then use a path assignment, which is also faster for a large map:
 
 ```krl
 rule owner_token {
@@ -1850,7 +1850,7 @@ Functions still need `defaultsTo`, in case a query arrives before any event does
 
 ## Initialize it when the ruleset is installed
 
-A rule that selects the ruleset's own `wrangler:ruleset_installed` runs before anything else can use the ruleset:
+A rule selected by the ruleset's own `wrangler:ruleset_installed` runs before anything else can use the ruleset:
 
 ```krl
 rule initialization {
@@ -3077,7 +3077,7 @@ global {
 }
 ```
 
-The matching rule selects `guestbook signed`. After it fires, `entries.refetch()` reloads the table. The full ruleset is `demos/xmlui/com.example.guestbook.krl`.
+`guestbook signed` selects the matching rule. After it fires, `entries.refetch()` reloads the table. The full ruleset is `demos/xmlui/com.example.guestbook.krl`.
 
 ## App channel
 
@@ -3352,7 +3352,7 @@ You get JSON back:
 }
 ```
 
-Those are the **directives** from every rule the event ran. The sender asked nothing of a function: the rule `hello_world` selected the event and answered with `say`.
+Those are the **directives** from every rule the event ran. The sender asked nothing of a function: the event selected the rule `hello_world`, which answered with `say`.
 
 <img src="/lessons/_media/19791904-echo-hello.png" alt="The directives returned by an echo:hello event, shown in a browser" width="50%">
 
@@ -3440,7 +3440,7 @@ Send `echo:hello` with `name` set to `Ada`. Then open the **Logging** tab. It li
 
 <img src="/lessons/_media/19791904-root-pico-logging.png" alt="The Logging tab listing the transactions for an event and a query, with klog output" width="50%">
 
-The **Filters** button narrows the list: by ruleset, by `domain:type`, errors only, or transactions that logged `klog`. The tab follows new transactions as they arrive. You'll use it constantly: if a rule didn't run, this is where you find out why. Rules that didn't select an event are shown with their `select` text, so you can see what they were waiting for.
+The **Filters** button narrows the list: by ruleset, by `domain:type`, errors only, or transactions that logged `klog`. The tab follows new transactions as they arrive. You'll use it constantly: if a rule didn't run, this is where you find out why. Rules the event didn't select are shown with their `select` text, so you can see what they were waiting for.
 
 `klog` also works inside a rule's postlude, and KRL has explicit [log statements](/krl/rulesets/rules/postlude/explicit-logging) with levels.
 
@@ -3451,7 +3451,7 @@ The **Filters** button narrows the list: by ruleset, by `domain:type`, errors on
 1. Create a new channel (any tags you like, same event and query policy as before). Send an event on it. Do you get the same result? Why or why not?
 2. Delete that channel. Resend the event using the deleted ECI. What happens? Why?
 3. Send the event `ecco/hello` (note the spelling) to your pico. What do you observe? Why?
-4. Add a rule that selects `echo/monkey` and answers `"Hello Monkey"` unless an attribute `name` is given, in which case it answers `"Hello "` plus that name. Hint: `.defaultsTo()`. Use `.klog()` on the value you use.
+4. Add a rule, selected by `echo/monkey`, that answers `"Hello Monkey"` unless an attribute `name` is given, in which case it answers `"Hello "` plus that name. Hint: `.defaultsTo()`. Use `.klog()` on the value you use.
 5. Repeat the previous exercise with the ternary conditional (`=>` / `|`) instead of `.defaultsTo()`.
 6. Create a second channel whose query policy allows only `hello` and whose event policy allows nothing (`{"allow": [], "deny": []}`). Show that the query works and the event is refused. Where in the Logging tab do you see the refusal?
 
@@ -3459,7 +3459,7 @@ The **Filters** button narrows the list: by ruleset, by `domain:type`, errors on
 
 These presume [Pico State](/lessons/pico-state) and [Modules and External APIs](/lessons/modules-and-apis). Come back after those lessons.
 
-1. Write and install a ruleset `track_trips` with a rule `process_trips` that selects `car:new_trip` with attribute `mileage` and answers a directive `trip` with option `trip_length` set to that mileage.
+1. Write and install a ruleset `track_trips` with a rule `process_trips`, selected by `car:new_trip` with attribute `mileage`, that answers a directive `trip` with option `trip_length` set to that mileage.
 2. Create a pico that represents a car and install `track_trips` on it. Test with and without `mileage`.
 3. Tighten the select so the rule only runs when `mileage` is a positive number (hint: the `as` operator).
 4. Have `process_trips` raise `explicit:trip_processed` with the same attributes (`event:attrs`).
@@ -3469,7 +3469,7 @@ These presume [Pico State](/lessons/pico-state) and [Modules and External APIs](
 
 ## What you learned
 
-- Events report that something happened. Rules select them by domain and type, and answer with directives.
+- Events report that something happened. They select rules by domain and type, and the rules answer with directives.
 - Queries read state with no side effects, by calling a function listed in `shares`.
 - Channels carry both, and a channel's policy decides what it accepts. Tags help you find channels.
 - URLs: `/sky/event/<eci>/<eid>/<domain>/<type>` and `/sky/query/<eci>/<rid>/<function>`.
@@ -3735,7 +3735,7 @@ Entity variables are per pico. Make a second pico, install the same ruleset on i
 
 1. **A greeting that remembers.** Add a rule that answers `hello:greet` with `Hello` and the name stored by the first, single-name version of this ruleset. Store with `ent:name`, and use `||` so an empty name falls back to `"Monkey"`.
 2. **Last seen.** Record the time of each visit with `ent:users{[id, "last_visit"]} := time:now()`, and add a function that returns it. (`time:now()` is in the [time library](/krl/libraries/time).)
-3. **Forget one.** Add a rule that selects `hello:forget` and removes just one id. A path assignment can set the visit count to `0` or a name to an empty string. To remove the whole entry, assign the map without it: `ent:users := ent:users.delete([id])`. Compare the two.
+3. **Forget one.** Add a rule, selected by `hello:forget`, that removes just one id. A path assignment can set the visit count to `0` or a name to an empty string. To remove the whole entry, assign the map without it: `ent:users := ent:users.delete([id])`. Compare the two.
 4. **Total visits.** Add a function, `total_visits`, that adds up every user's visits. You'll want `users().values()` (the [map operators](/krl/krl-expression-language/operators/map-operators)) and `reduce`. Use `defaultsTo(0)` for users who have never visited.
 5. **A guard.** Make `visit` refuse an unknown id: do nothing, and log a warning, unless `ent:users{id}` exists. Where does the check go: the condition, the `pre`, or the postlude?
 6. **A counter that can be zero.** Write `starting = ent:count || 5` for a counter, then store `0` in `ent:count`. What does `starting` give, and why? Fix it.
@@ -3914,7 +3914,7 @@ Uses the io.picolabs.tmdb module. The API key is install configuration.
 ```
 
 - `popular` calls the module function like any function, and maps each movie to its title. It's in `shares`, so it's also a query on this pico's channels.
-- The rule `rate_movie` selects `movie:rating_given`, and its one action is the module's `tmdb:rateMovie`. The `setting(status)` clause catches what the action returned, the HTTP status code. The `fired` postlude stores the rating and the status with path assignments, `ent:ratings{[movie_id, "rating"]} := rating`, so one movie's entry is updated without touching the others.
+- `movie:rating_given` selects the rule `rate_movie`, and its one action is the module's `tmdb:rateMovie`. The `setting(status)` clause catches what the action returned, the HTTP status code. The `fired` postlude stores the rating and the status with path assignments, `ent:ratings{[movie_id, "rating"]} := rating`, so one movie's entry is updated without touching the others.
 - `with api_key = meta:rulesetConfig{"tmdb_api_key"}` is where the key comes from. See the next section.
 
 ## Where the secret comes from
@@ -3954,7 +3954,7 @@ To change the key, uninstall `com.example.my_movie_app` and install it again wit
 
 Twilio sends SMS messages from a web API. Build a module for it, in two steps. Twilio's endpoint is `POST https://api.twilio.com/2010-04-01/Accounts/<account_sid>/Messages.json`, with HTTP basic authentication (account sid and auth token), and form fields `From`, `To`, and `Body`.
 
-1. **Keys as parameters.** Write `io.picolabs.twilio_v1`, which `provides` a user-defined action `send_sms(to, from, message, account_sid, auth_token)`. Give the module a rule that selects `test:new_message` and calls the action with the attributes, so you can try it from the Testing tab with a Twilio test account.
+1. **Keys as parameters.** Write `io.picolabs.twilio_v1`, which `provides` a user-defined action `send_sms(to, from, message, account_sid, auth_token)`. Give the module a rule, selected by `test:new_message`, that calls the action with the attributes, so you can try it from the Testing tab with a Twilio test account.
 2. **Keys as configuration.** Write `io.picolabs.twilio_v2`: `configure using account_sid = "" auth_token = ""` and `provides send_sms`, with action `send_sms(to, from, message)`. Then write `com.example.use_twilio`, which uses the module with `with account_sid = meta:rulesetConfig{"twilio_account_sid"}` and `auth_token = meta:rulesetConfig{"twilio_auth_token"}`, and has the `test:new_message` rule. Install both, with the keys in the config.
 
 Compare the two. In which are the secrets in the event's attributes, and in which are they in install configuration? Use the Logging tab. The [http library](/krl/libraries/http) documents `auth`, `form`, and `setting`.
@@ -4216,11 +4216,11 @@ ruleset com.example.timing_tracker {
 
 `ent:timings` is a map. Each key is a normalized number such as `N1`, and each value is a map of that timing's data. `entries` returns the values as an array, with `ordinal`, `number`, `name`, `time_out`, and `time_in` in each. It uses `defaultsTo({})`, so a query before anything has been timed returns an empty array instead of failing.
 
-**`timing_first_use`** selects *both* `timing:started` and `timing:finished`. If `ent:timings` already holds something, the rule fires and does nothing (`noop()`). Otherwise the `notfired` postlude initializes it to an empty map. Rules in one ruleset that select the same event run in the order they're written, so this one runs before the other two and they can count on the map being there. (It's belt and braces here, since `entries` already defaults the value, but it's a good habit to have an initializing rule for each entity variable.)
+**`timing_first_use`** is selected by *both* `timing:started` and `timing:finished`. If `ent:timings` already holds something, the rule fires and does nothing (`noop()`). Otherwise the `notfired` postlude initializes it to an empty map. Rules in one ruleset that select the same event run in the order they're written, so this one runs before the other two and they can count on the map being there. (It's belt and braces here, since `entries` already defaults the value, but it's a good habit to have an initializing rule for each entity variable.)
 
-**`timing_started`** selects `timing:started` when the event has a `number` attribute that matches the regular expression `n0*(\d+)` (case-insensitive). That's the letter `n`, any leading zeros, and at least one digit. `setting(ordinal_string)` binds what the parentheses captured, so `n007` gives `"7"`. The prelude builds a normalized key, `"N" + ordinal_string`. Then the condition asks whether `ent:timings` already has that key. If it **doesn't** (`notfired`), the postlude adds the entry with `time:now()` as the start. If it does, nothing happens, which is how a number can't be reused.
+**`timing_started`** is selected by `timing:started` when the event has a `number` attribute that matches the regular expression `n0*(\d+)` (case-insensitive). That's the letter `n`, any leading zeros, and at least one digit. `setting(ordinal_string)` binds what the parentheses captured, so `n007` gives `"7"`. The prelude builds a normalized key, `"N" + ordinal_string`. Then the condition asks whether `ent:timings` already has that key. If it **doesn't** (`notfired`), the postlude adds the entry with `time:now()` as the start. If it does, nothing happens, which is how a number can't be reused.
 
-**`timing_finished`** selects `timing:finished` with the same pattern and builds the same key. If the timing exists (`fired`), it sets `time_in` with a *path assignment*: `ent:timings{[key,"time_in"]} := time:now()` changes one part of one entry and leaves the rest alone.
+**`timing_finished`** is selected by `timing:finished` with the same pattern, and builds the same key. If the timing exists (`fired`), it sets `time_in` with a *path assignment*: `ent:timings{[key,"time_in"]} := time:now()` changes one part of one entry and leaves the rest alone.
 
 A rule with `if X then noop()` runs `fired` when `X` is true and `notfired` when it's false. The two rules use that opposite ways on purpose: `timing_started` acts when the key is *missing*, `timing_finished` when it's *present*.
 
@@ -4255,7 +4255,7 @@ rule create_app_channel {
 }
 ```
 
-`wrangler:ruleset_installed` is the first event a ruleset sees, and every ruleset on the pico sees it when *any* ruleset is installed, so the `where` clause selects only your own install. `ui:create_app_channel(tags, domains, queries, app_rid)` makes a channel that:
+`wrangler:ruleset_installed` is the first event a ruleset sees, and every ruleset on the pico sees it when *any* ruleset is installed, so the `where` clause lets only your own install select the rule. `ui:create_app_channel(tags, domains, queries, app_rid)` makes a channel that:
 
 - allows events only in the `timing` domain
 - allows queries on `com.example.timing_tracker` (`null` means every shared function) plus `io.picolabs.xmlui`'s `file`, which the page shell needs
@@ -4347,7 +4347,7 @@ When you finish you will be able to:
 - create and delete child picos in the developer UI
 - create and delete children from a rule with `wrangler:new_child_request` and `wrangler:child_deletion_request`
 - install a ruleset in a child with `wrangler:install_ruleset_request` and react to `wrangler:ruleset_installed`
-- keep a map of section id to the child's ECI, and say why two rules select the same event
+- keep a map of section id to the child's ECI, and say why the same event selects two rules
 - explain why a pico needs no locks
 - list children with `wrangler:children()` and query one with `wrangler:picoQuery`
 
@@ -4445,7 +4445,7 @@ On the Section Collection pico's **Testing** tab, `section:needed` appears as a 
 
 ### Why two rules?
 
-There are two cases when a section is needed: its pico already exists, or it has to be created. We write a rule for each, and both select `section:needed`:
+There are two cases when a section is needed: its pico already exists, or it has to be created. We write a rule for each, and `section:needed` selects both:
 
 ```krl
 rule section_already_exists {
@@ -5272,7 +5272,7 @@ rule reject_everything_else {
 
 The first rule is selected only when `Rx_role` is `student` and `Tx_role` is `section`. If the request carries a `section_id`, the rule records the relationship in `ent:classes`, a map from relationship `Id` to section id, and approves. The relationship is now established at both ends.
 
-`last` ends the processing of this event in this ruleset, and it's essential. Both rules select the same event, and rules run in the order they're written, so the accepting rule must come first. If it fired, the rejecting rule must not run, or the student would approve and reject the same request. A request this ruleset doesn't recognize falls to `reject_everything_else`, which raises `wrangler:inbound_rejection` to refuse it.
+`last` ends the processing of this event in this ruleset, and it's essential. The same event selects both rules, and rules run in the order they're written, so the accepting rule must come first. If it fired, the rejecting rule must not run, or the student would approve and reject the same request. A request this ruleset doesn't recognize falls to `reject_everything_else`, which raises `wrangler:inbound_rejection` to refuse it.
 
 ### A class list
 
@@ -5311,7 +5311,7 @@ rule drop_a_class {
 
 The prelude finds the relationship for that section. `filter` keeps the map entries whose value is the section id, `keys()` turns the remaining map into an array of its keys, and `head()` takes the first, or `null` if there's none. If there is one, the postlude removes it from `ent:classes` and asks Wrangler to cancel. The rule in `io.picolabs.subscription` removes both ends. You can see the same with the **Delete relationship** button in the Relationships tab.
 
-To remove every relationship at once, for example before deleting a pico, raise `wrangler:cancel_subscriptions`.
+To remove every relationship at once, raise `wrangler:cancel_subscriptions`. You don't need to before deleting a pico: deleting a pico first cancels the relationships of it and its descendants, and the other picos remove their ends. On an engine upgraded from an earlier version, flush `io.picolabs.wrangler` and `io.picolabs.pico-engine-ui` to get that. A pico that was deleted before then may have left relationships behind on the picos it was related to; cancel those from the surviving side, with `wrangler:relationship_cancellation` and the relationship's `Id`, or with **Delete relationship** in the Relationships tab.
 
 ## Use DIDs instead of a well-known ECI
 
@@ -5403,7 +5403,7 @@ Use events, and let every pico work at its own pace. Vaughn Vernon describes the
 4. A rule in the fleet **gathers** them, one at a time, as they arrive.
 5. Another rule checks whether every vehicle has answered. When all have, the fleet finishes the report.
 
-There are no queries in this flow, only events. Events go to a pico, not to a particular rule: each pico has its own event bus, and any rule that selects the event runs. A rule doesn't need to know who raised the event, or what else is listening.
+There are no queries in this flow, only events. Events go to a pico, not to a particular rule: each pico has its own event bus, and any rule the event selects runs. A rule doesn't need to know who raised the event, or what else is listening.
 
 Fuse's weekly report used exactly this pattern, with a timer added as a safety net. Each oval is a pico, each rounded box a rule, and each arrow an event. Picos with the same name are the same pico, drawn again to show the next step:
 
@@ -6103,7 +6103,7 @@ The developer UI in this demo is for developers to observe and change picos. It 
 
 # Echo
 
-The smallest useful pico: it answers events. An event arrives on a channel, a rule selects on it, and the rule's action is a **directive**, a named piece of data returned to whoever sent the event. Echo has two rules. `echo:hello` answers "Hello World", and `echo:message` answers with whatever `input` it was sent.
+The smallest useful pico: it answers events. An event arrives on a channel, it selects a rule, and the rule's action is a **directive**, a named piece of data returned to whoever sent the event. Echo has two rules. `echo:hello` answers "Hello World", and `echo:message` answers with whatever `input` it was sent.
 
 A page served by the pico sends both events and shows the answer. The same events work from `curl`, which shows that a pico's events are plain HTTP.
 
@@ -6353,7 +6353,7 @@ The runner never does the work itself. It is a chain of events:
      {"name": "Task " + key, "task_id": key, "n": n}
    ```
 
-2. **`wrangler:child_initialized`.** Wrangler raises this on the parent when the child is set up. It carries the same extra attributes, plus `eci`, the parent's channel to the child. `hand_off_task` selects on it only when `task_id` is present, so it ignores children created for other reasons. Then it sends the child an `install_ruleset_request` for the worker, again with `task_id` and `n`:
+2. **`wrangler:child_initialized`.** Wrangler raises this on the parent when the child is set up. It carries the same extra attributes, plus `eci`, the parent's channel to the child. It selects `hand_off_task` only when `task_id` is present, so that rule ignores children created for other reasons. Then it sends the child an `install_ruleset_request` for the worker, again with `task_id` and `n`:
 
    ```krl
    event:send({
@@ -6366,7 +6366,7 @@ The runner never does the work itself. It is a chain of events:
 
    `absoluteURL: meta:rulesetURI` with a `rid` installs `com.example.task_worker.krl` from the folder the runner came from.
 
-3. **`wrangler:ruleset_installed`, on the child.** The attributes of the install request come through on this event. `do_task` in the worker selects on its own install, counts the primes, sends `task:done` to `wrangler:parent_eci()`, and raises `wrangler:ready_for_deletion`.
+3. **`wrangler:ruleset_installed`, on the child.** The attributes of the install request come through on this event. Its own install selects `do_task` in the worker, which counts the primes, sends `task:done` to `wrangler:parent_eci()`, and raises `wrangler:ready_for_deletion`.
 
 4. **`task:done`, on the parent.** `task_done` records the result.
 
@@ -6513,7 +6513,7 @@ Events can arrive more than once: a person clicks twice, a script retries, two p
 
 This demo's pico needs exactly one child pico, its Archive. Ask for the archive as often as you like: the guard lets one request through.
 
-It also shows a **gate rule**: a rule placed before others that selects the same event, and stops them with `last` when they can't run yet. Here, notes go into the archive, so the gate refuses them until the archive exists. This is the shape of the "authorize, then use" pattern, where the gate starts an authorization instead of refusing.
+It also shows a **gate rule**: a rule placed before others that the same event selects, which stops them with `last` when they can't run yet. Here, notes go into the archive, so the gate refuses them until the archive exists. This is the shape of the "authorize, then use" pattern, where the gate starts an authorization instead of refusing.
 
 To run it, follow the [instructions](/cookbook/guard_rules/instructions).
 
@@ -6582,11 +6582,11 @@ rule archive_needed {
 }
 ```
 
-`create_archive` selects `archive:creation_approved` and asks wrangler for the child. Nothing else raises that event, so the work happens once. When wrangler raises `child_initialized`, `archive_initialized` records the archive, installs the store ruleset on it, and raises `archive:archive_created`.
+`archive:creation_approved` selects `create_archive`, which asks wrangler for the child. Nothing else raises that event, so the work happens once. When wrangler raises `child_initialized`, `archive_initialized` records the archive, installs the store ruleset on it, and raises `archive:archive_created`.
 
 **Why `ent:creating`.** The archive doesn't exist until `child_initialized` arrives, which is a separate event that comes later. The five requests the bootstrap raises are all handled before then. Checking only `ent:archive_eci` would let all five through. The flag is set the moment the guard approves, so the second request already sees it.
 
-**The gate.** `require_archive` and `store_note` both select `archive:note_added`. Rules in one ruleset that select the same event run in the order they are written, so the gate runs first. When there is no archive, it answers and runs `last`:
+**The gate.** `archive:note_added` selects both `require_archive` and `store_note`. Rules in one ruleset that the same event selects run in the order they are written, so the gate runs first. When there is no archive, it answers and runs `last`:
 
 ```krl
 rule require_archive {
@@ -6621,7 +6621,7 @@ A pico does what its installed rulesets do, so installing another ruleset is how
 - **Each rule does one thing.** When reacting to an event takes several steps, one rule raises an event that starts the next.
 - **No rule ends the chain.** A rule that finishes its work raises an event saying so, even if nothing listens yet. Later, another ruleset can.
 
-This demo's base ruleset accepts invitations: URLs with a `c_i` parameter that encodes who is inviting. Two add-on rulesets layer on top without changing it. One accepts short links the base doesn't recognize. It selects the same event with its own URL pattern, expands the link, and raises the event again with the full invitation. The other welcomes each new connection by reacting to the event the base raises when it is done.
+This demo's base ruleset accepts invitations: URLs with a `c_i` parameter that encodes who is inviting. Two add-on rulesets layer on top without changing it. One accepts short links the base doesn't recognize. It is selected by the same event with its own URL pattern, expands the link, and raises the event again with the full invitation. The other welcomes each new connection by reacting to the event the base raises when it is done.
 
 To run it, follow the [instructions](/cookbook/layered_rulesets/instructions).
 
@@ -6658,13 +6658,13 @@ The **The pico answered** card lists the name of every directive in the reply, f
 
 | Step | Installed | Full invitation | Short link |
 |------|-----------|-----------------|------------|
-| 1 | The base ruleset | `connected` | `nothing`: no rule selects it |
+| 1 | The base ruleset | `connected` | `nothing`: it selects no rule |
 | 2 | + `com.example.invitations.short_links` | `connected` | `expanded, connected` |
 | 3 | + `com.example.invitations.welcome` | `connected, welcome` | `expanded, connected, welcome` |
 
 The base ruleset is the same file at every step. Then:
 
-- Paste `https://short.example/nobody` and click **Accept**. The answer is `nothing`: the short links add-on selected it but has no such link, and the base never saw a full invitation.
+- Paste `https://short.example/nobody` and click **Accept**. The answer is `nothing`: it selected the short links add-on, which has no such link, and the base never saw a full invitation.
 - On the **Rulesets** tab, uninstall `com.example.invitations.short_links`. The page goes back a step: the **Layer** table shows it is gone, short links get `nothing` again, and full invitations still get `connected, welcome`. **Add the next layer** puts it back.
 
 **Add the next layer** raises `layers:next_layer_requested`, and a rule in the base ruleset installs the next add-on from the same folder. That rule is scaffolding for the demo, and it installs only the two add-ons the base ruleset lists. On a real pico, the operator installs rulesets, and a page can't.
@@ -6678,7 +6678,7 @@ The base ruleset is the same file at every step. Then:
 
 ## How it works
 
-**The base rule** selects `invite:new_invitation` only when the `url` attribute is a full invitation, and captures the `c_i` code:
+**The base rule** is selected by `invite:new_invitation` only when the `url` attribute is a full invitation, and captures the `c_i` code:
 
 ```krl
 rule accept_invitation {
@@ -6698,7 +6698,7 @@ rule accept_invitation {
 
 It raises `invite:connection_made` after recording the connection. Nothing in the base listens for that event. It is there for other rulesets.
 
-**The short links add-on** selects the same event with a pattern only short links match. It doesn't touch the base. It expands the link and raises the event again, with the full invitation as the `url`:
+**The short links add-on** is selected by the same event, with a pattern only short links match. It doesn't touch the base. It expands the link and raises the event again, with the full invitation as the `url`:
 
 ```krl
 rule expand_short_link {
@@ -6720,7 +6720,7 @@ rule expand_short_link {
 
 The second time around, the base's pattern matches and the add-on's doesn't. A real short link service would be expanded with `http:get` and its redirect. This one uses a table so the demo works offline.
 
-**The welcome add-on** selects `invite:connection_made`. It runs after every connection, however it was made.
+**The welcome add-on** is selected by `invite:connection_made`. It runs after every connection, however it was made.
 
 A raised event is handled in the same transaction, after the rules for the current event finish. So the reply to a short link has the directives of all three rulesets, in the order the rules ran.
 
@@ -6730,7 +6730,7 @@ The **Try It!** window lists each file with its path on disk. Edit a file there,
 
 - Add a short link: put `"ada": "https://agents.example/invite?c_i=eyJsYWJlbCI6IkFkYSBMb3ZlbGFjZSJ9"` in the `links` table in `com.example.invitations.short_links.krl`, then accept `https://short.example/ada`.
 - Change the welcome message in `com.example.invitations.welcome.krl`.
-- Write a third add-on that selects `invite:unknown_short_link` (the short links add-on raises it whether or not anything listens) and records the links nobody could expand. Install it from a `file://` URL.
+- Write a third add-on that `invite:unknown_short_link` selects (the short links add-on raises it whether or not anything listens) and records the links nobody could expand. Install it from a `file://` URL.
 
 
 ---
@@ -6856,7 +6856,7 @@ The **Try It!** window lists each file with its path on disk. Edit a file there,
 
 - Report the warmest room too: in `com.example.collection.report.krl`, add the room with the highest temperature to the map `report()` returns, and show it in the subtitle.
 - Accept visitors as well: in `com.example.collection.krl`, let `accept_member` also accept `Tx_role` `visitor`, and add a `visitors()` function like `members()`. Then on Stranger's **Testing** tab, raise `collection` `join_requested` with `wellKnown_Tx` (Rooms' well-known channel id) and `as` set to `visitor`. Stranger is accepted, and it is not counted in the report, which only asks members.
-- Have the collection react to new members: add a rule that selects `collection:member_added` and records when each member joined.
+- Have the collection react to new members: add a rule, selected by `collection:member_added`, that records when each member joined.
 
 
 ---
@@ -6868,7 +6868,7 @@ The **Try It!** window lists each file with its path on disk. Edit a file there,
 Rulesets that use outside services need secrets: API keys, passwords, webhook URLs with tokens in them. Those don't belong in KRL source, which ends up in repositories and on web servers. There are two ways to get a secret into a ruleset instead:
 
 - **Install configuration.** `wrangler:install_ruleset_request` takes a `config` map, and the ruleset reads it as `meta:rulesetConfig`.
-- **An event.** A rule selects an event the operator sends, and keeps the secret in an entity variable.
+- **An event.** An event the operator sends selects a rule, which keeps the secret in an entity variable.
 
 Either way, the secret is not as hidden as it might seem. This demo shows both ways and where the secret can still be seen.
 
@@ -6963,7 +6963,7 @@ rule set_webhook {
 }
 ```
 
-**Idle until configured.** Two rules select `notifier:message`, and their `where` clauses decide which one runs:
+**Idle until configured.** `notifier:message` can select two rules, and their `where` clauses decide which one runs:
 
 ```krl
 rule notify {
@@ -6983,7 +6983,7 @@ rule not_configured {
 }
 ```
 
-**Accepting or refusing.** The hook service's webhook channel allows only `hook:post`. Its `receive` rule selects posts `where event:attr("token") == token()`, and `refuse` selects the rest.
+**Accepting or refusing.** The hook service's webhook channel allows only `hook:post`. Posts `where event:attr("token") == token()` select its `receive` rule, and the rest select `refuse`.
 
 ## Change it and watch
 
@@ -7003,7 +7003,7 @@ The **Try It!** window lists each file with its path on disk. Edit a file there,
 Two habits make a KRL app easy to install:
 
 - **A bootstrap ruleset.** An app of several rulesets has an install order: a ruleset that uses another as a module can't be installed before it. A bootstrap ruleset knows the order. Installed on a pico, it installs the others one at a time, each when the `wrangler:ruleset_installed` event for the one before arrives, and gives each its configuration. Every Try It! demo starts this way.
-- **A channel made on install.** An app ruleset creates the channel its users need from a rule that selects its own `wrangler:ruleset_installed`. That rule updates the channel if it already exists, so reinstalling doesn't pile up channels or change the channel id people are using.
+- **A channel made on install.** An app ruleset creates the channel its users need from a rule selected by its own `wrangler:ruleset_installed`. That rule updates the channel if it already exists, so reinstalling doesn't pile up channels or change the channel id people are using.
 
 This demo is a small visitor log. The bootstrap installs a formatting module and then the app, with a greeting in its install configuration. The app creates its channel with a policy built from its own schema. The schema lists only documented rules and functions, so the channel allows exactly the ruleset's documented API.
 
@@ -7070,7 +7070,7 @@ rule install_app {
 
 `absoluteURL: meta:rulesetURI` with a `rid` installs `<rid>.krl` from the folder the bootstrap came from, so the app installs the same way from the engine, from GitHub, or from a `file://` URL. `config` becomes the app's `meta:rulesetConfig`.
 
-**The app's install rule** selects its own install (the `where` keeps it from running when other rulesets are installed later), and also an event you can send to run it again:
+**The app's install rule** is selected by its own install (the `where` keeps it from running when other rulesets are installed later), and also by an event you can send to run it again:
 
 ```krl
 rule set_up_channel {
@@ -7099,7 +7099,7 @@ When there is no channel yet, `create_channel` makes one. `updateChannel` keeps 
 
 The **Try It!** window lists each file with its path on disk. Edit a file there, click **Flush**, and use the page.
 
-- Add a documented rule to `com.example.visitors.krl` that selects `visitor waved`. After **Flush**, `visitor/waved` on the page's channel is refused. Click **Run the channel rule again**: now it is allowed.
+- Add a documented rule to `com.example.visitors.krl` that `visitor waved` selects. After **Flush**, `visitor/waved` on the page's channel is refused. Click **Run the channel rule again**: now it is allowed.
 - Change the greeting word in the bootstrap's `install_app`, and run the demo again in a new child.
 - Make the bootstrap uninstall itself when it's done, by raising `wrangler:uninstall_ruleset_request` with `{"rid": meta:rid}` after the app is installed. The app still works. The Try It! tab loses track of it, though, because it asks the bootstrap's `tryIt()` for progress.
 
@@ -7152,7 +7152,7 @@ The [original KBlog](https://github.com/windley/KBlog) ran on the classic engine
 | KBlog Data (`a16x89`) kept the articles in an application variable | `com.example.kblog.data` keeps them in an entity variable on the blog pico. `add_article` and `new_article_added` are unchanged |
 | KBlog Posting (`a16x90`) ran only for people who had installed it in their browser | `com.example.kblog.posting` creates the author channel. The channel's policy, not who has the code, decides who can post |
 | KBlog Configuration (`a16x93`) provided the title, about text, and shared actions | `com.example.kblog.config` provides the title and text. The page layout is a component (`BlogAbout`) |
-| KBlog Tweeter (`a16x91`) tweeted new posts | Left out. A ruleset that selects `kblog:new_article_added` would be its place |
+| KBlog Tweeter (`a16x91`) tweeted new posts | Left out. A ruleset with a rule selected by `kblog:new_article_added` would be its place |
 
 ## The rulesets
 
@@ -7274,7 +7274,7 @@ Its query policy allows every page, including Post, plus the posting ruleset's `
 The **Try It!** window lists each file with its path on disk. Edit a file there, click **Flush**, and reload the page.
 
 - Rename the blog: change the string `blogtitle` returns in `com.example.kblog.config.krl`, flush it, and reload. The pages call the configuration module each time they are generated, so only the module needs flushing.
-- Put back the tweeter as a new ruleset whose rule selects `kblog:new_article_added`, records each title, and sends a directive named after itself. Install it from a `file://` URL and post: the event path gets a fourth name, with no change to the other rulesets.
+- Put back the tweeter as a new ruleset whose rule, selected by `kblog:new_article_added`, records each title, and sends a directive named after itself. Install it from a `file://` URL and post: the event path gets a fourth name, with no change to the other rulesets.
 - Add a word limit: a rule in `com.example.kblog.posting.krl` that rejects bodies over 200 words. Make `handle_submit` skip them too, so only one of the two rules runs.
 
 
@@ -7455,7 +7455,7 @@ The engine creates the first pico, the root pico, when it starts for the first t
 
 ### Creating a child pico
 
-Raise `wrangler:new_child_request` in the pico that will be the parent, with a `name` and, optionally, a `backgroundColor` for the developer UI:
+Raise `wrangler:new_child_request` in the pico that will be the parent, with a `name` and, optionally, a `backgroundColor` for the developer UI. If `name` is missing or empty, Wrangler names the child with a random word, and `wrangler:new_child_created` carries the name it used:
 
 ```krl
 raise wrangler event "new_child_request" attributes {"name": "Kitchen", "task_id": "42"}
@@ -7469,7 +7469,7 @@ Wrangler's `createChild` rule creates the child pico with the developer UI rules
 
 Then, in the parent, Wrangler raises `wrangler:new_child_created`, with the child's family channel (`eci`) and its UI channel (`uiEci`). When the child has finished setting up, it raises `wrangler:pico_initialized` for itself and sends `wrangler:child_initialized` to its parent.
 
-Any other attributes on the request (`task_id` above) are passed through: they arrive on the child with `pico_created`, and come back to the parent with `new_child_created` and `child_initialized`. That's how a parent tells its new children apart. The parent selects `child_initialized` with a `where` on its own attribute, and gets the child's `eci` to send it more events, such as an `install_ruleset_request`. See the [Child pico tasks](/cookbook/child_tasks/) demo.
+Any other attributes on the request (`task_id` above) are passed through: they arrive on the child with `pico_created`, and come back to the parent with `new_child_created` and `child_initialized`. That's how a parent tells its new children apart. On the parent, `child_initialized` selects a rule with a `where` on its own attribute, and gets the child's `eci` to send it more events, such as an `install_ruleset_request`. See the [Child pico tasks](/cookbook/child_tasks/) demo.
 
 `new_child_request` also takes an optional `policyCeiling`: a map that limits the channel policies the child may ever have. It can't exceed the parent's own ceiling.
 
@@ -7485,7 +7485,7 @@ The developer UI's **About** tab creates children the same way: it sends `engine
 | `name()`, `id()` | This pico's name and id |
 | `myDid()`, `publicIntro()` | This pico's portable `did:webvh`, and whether it accepts introductions on it. See [Relationships](/wrangler/relationships) |
 
-`wrangler:name_changed` with a `name` changes the pico's name.
+`name()` is the pico's name, and wrangler is where it lives. To rename a pico, raise the event in that pico: `raise wrangler event "name_changed" attributes {"name": "<new name>"}`. The developer UI shows and edits that same name: renaming in the UI raises `wrangler:name_changed` for you, and a rename from a ruleset shows up in the UI.
 
 ### Deleting a pico
 
@@ -7496,6 +7496,8 @@ raise wrangler event "child_deletion_request" attributes {"eci": child{"eci"}}
 ```
 
 The child and all its descendants are deleted, and Wrangler raises `wrangler:child_deleted` in the parent with the same attributes.
+
+Before deleting, Wrangler has the child and each of its descendants cancel all their relationships (established, inbound pending, and outbound pending), the same as `wrangler:cancel_subscriptions`. The other picos are notified and remove their ends, so nothing is left holding a relationship to a pico that's gone. The **Delete** button in the developer UI goes through the same path. A pico raises `wrangler:prepare_for_deletion` in its children for this; rulesets don't need to raise it themselves. On an engine upgraded from an earlier version, flush `io.picolabs.wrangler` and `io.picolabs.pico-engine-ui` to get this behavior.
 
 A pico can ask to be deleted by raising `wrangler:ready_for_deletion`. Wrangler sends its parent the `child_deletion_request` for it. Finish any work in progress and release what the pico holds first.
 
@@ -7509,10 +7511,11 @@ Events Wrangler selects:
 
 | Event | Sent by | Attributes |
 |-------|---------|------------|
-| `wrangler:new_child_request` | The developer UI or a ruleset | `name`; optional `backgroundColor`, `policyCeiling`, and any others to pass through |
+| `wrangler:new_child_request` | The developer UI or a ruleset | `name` (a random word if omitted); optional `backgroundColor`, `policyCeiling`, and any others to pass through |
 | `wrangler:pico_created` | Wrangler, to the new child (not for rulesets) | Those of the request |
 | `wrangler:child_deletion_request` | The developer UI, a ruleset, or Wrangler on a child | `eci`, the family channel to the child |
 | `wrangler:ready_for_deletion` | A ruleset on the pico to delete | None |
+| `wrangler:prepare_for_deletion` | Wrangler in the parent, before deleting a pico (not for rulesets) | None |
 | `wrangler:name_changed` | A ruleset | `name` |
 
 Events Wrangler raises:
@@ -7623,7 +7626,7 @@ Either form takes an optional `config` map, which the installed ruleset reads as
 
 The engine fetches and compiles the source before installing it. If it doesn't compile, Wrangler raises `wrangler:ruleset_install_failed` with the `url`, `rid`, and the compiler's `errors` and `warnings`. If it installs, and the ruleset wasn't already on this pico, Wrangler raises `wrangler:ruleset_installed` with `rids`, an array holding the installed rid. Installing a ruleset that is already installed updates it to the latest source without raising `ruleset_installed`.
 
-`ruleset_installed` is the first event a newly installed ruleset sees, so it's the place to set up state. Every ruleset on the pico sees the event when any ruleset is installed, so select only your own:
+`ruleset_installed` is the first event a newly installed ruleset sees, so it's the place to set up state. Every ruleset on the pico sees the event when any ruleset is installed, so let it select your rule only for your own install:
 
 ```krl
 rule initialize_state {
@@ -7769,7 +7772,7 @@ The directive gives the new ECI to whoever sent the event: a trusted page, say, 
 
 Pass `rawBody: true` on `wrangler:new_channel_request`, or as the last argument of `wrangler:createChannel`, when the channel receives a webhook whose signature covers the exact request body. `event:raw_body()` is then that body. On every other channel it is `null`. The Channels tab has the same checkbox. See [Webhook signatures](/developing/webhook-signatures).
 
-A ruleset often creates its channel when it's installed, from a rule that selects its own `wrangler:ruleset_installed`. See the [Bootstrap and channels](/cookbook/bootstrap/) demo, which also updates the channel instead of making a duplicate when the rule runs again.
+A ruleset often creates its channel when it's installed, from a rule selected by its own `wrangler:ruleset_installed`. See the [Bootstrap and channels](/cookbook/bootstrap/) demo, which also updates the channel instead of making a duplicate when the rule runs again.
 
 ### From KRL, asynchronously
 
@@ -7864,6 +7867,8 @@ Wrangler raises `wrangler:channel_deleted` with the same attributes. To delete c
 | `tags` | One or more tags, for finding the channel. `wrangler:channels(tags)` finds the channels with exactly those tags |
 | `eventPolicy` | Which events the channel accepts |
 | `queryPolicy` | Which queries the channel accepts |
+
+Tags are normalized when a channel is created: they are lowercased, and any run of characters other than letters, digits, `_` and `-` becomes a single `-`. `wrangler:channels(tags)` normalizes the tags you look up the same way. So a channel created with the tag `io.picolabs.foo` (a ruleset id, say) is stored with the tag `io-picolabs-foo`, and either `wrangler:channels("io.picolabs.foo")` or `wrangler:channels("io-picolabs-foo")` finds it.
 
 ## Policies
 
@@ -8258,7 +8263,7 @@ Design principles:
 
 - **PDS owns the data.** Apps don't write `ent:profile`, `ent:general`, or `ent:settings` themselves. They raise `pds` events; PDS rules store the data and announce the change.
 - **Reads go through shared functions.** Other rulesets `use module io.picolabs.pds` and call its functions (`profile`, `items`, `config_value`, …).
-- **Writes are events.** Raise `pds:updated_profile`, `pds:new_data_available`, and so on; select `pds:profile_updated`, `pds:data_added`, and so on to react.
+- **Writes are events.** Raise `pds:updated_profile`, `pds:new_data_available`, and so on; `pds:profile_updated`, `pds:data_added`, and so on select the rules that react.
 - **One PDS per pico.** The engine installs it on the root pico, and Wrangler installs it on every child.
 
 PDS doesn't replace relationships, channels, or Wrangler; it complements them. Relationships are the wire; PDS is the notebook each pico keeps about itself. Not everything belongs in it: see the next section.
@@ -8307,6 +8312,7 @@ Keep in the app's own entity variables (and raise the app's own events):
 Put in settings (`pds:add_settings`, keyed by ruleset rid):
 
 - Per-app configuration and feature flags (`shareEmail`, thresholds, notification switches).
+- A credential that belongs to one ruleset (an API key, a signing key). Mark that key secret. Other readers then see whether it is set. See [Secret settings](#secret-settings).
 - Data the owning ruleset reads with `pds:config_value("key")`, which uses the calling ruleset's rid.
 
 Keep operational state (the last run's id, timers, in-flight maps) in the app's ruleset, unless another ruleset must read it.
@@ -8461,19 +8467,108 @@ Remove one item with `pds:remove_old_data` (`namespace`, `key`), which raises `p
 
 ### Settings
 
-Settings are keyed by rid. Each entry has a `name`, the `rid`, a `data` map, an optional `schema`, and an optional `secret` list of data-key names. `pds:add_settings` sets one value, and PDS raises `pds:settings_added`.
-
-A secret key is marked with `"secret": true` on that write, `"secret": ["apiKey"]`, or a schema entry `{ "key": "apiKey", "secret": true }`. `settings` and `get_setting_data_value` then return `{ "secret": true, "set": true }` (or `set: false` when the key has no value). They never return the value. The ruleset that owns the setting reads it with `config_value`, which uses `meta:callingRID()`. The value is omitted from engine logs. `getChannelEci` is available to rulesets on the pico and is not a shared query. The `pds` channel does not accept `clear_all_data`.
+Settings are keyed by rid. Each entry has a `name`, the `rid`, a `data` map, an optional `schema`, and an optional `secret` list of data-key names. `pds:add_settings` creates or updates one ruleset's record and can set one value in `data`. PDS raises `pds:settings_added`.
 
 ```krl
 raise pds event "add_settings" attributes {
   "name": "SafeAndMine",
   "keyed_rid": "io.picolabs.safeandmine",
-  "schema": [],
   "data_key": "shareEmail",
   "value": true
 }
 ```
+
+The owning ruleset reads a plain value with `pds:config_value("shareEmail")`. `settings` and `get_setting_data_value` read any ruleset's settings. A key on the `secret` list comes back as a mask, described in the next section.
+
+### Secret settings
+
+Use a secret mark for a credential that one ruleset needs and other rulesets, channels, and the developer UI should not receive. The value is stored in that ruleset's `data`. What leaves PDS is `{ "secret": true, "set": true }` when a value is stored, or `{ "secret": true, "set": false }` when the key is marked and empty.
+
+Mark keys on `pds:add_settings` in any of these ways. The list only grows. A later write for the same rid keeps every key already marked, including a write that supplies a new value and omits `secret`.
+
+**This write's key.** `"secret": true` marks `data_key`, so `data_key` has to be present.
+
+```krl
+raise pds event "add_settings" attributes {
+  "name": "Square",
+  "keyed_rid": meta:rid,
+  "data_key": "apiKey",
+  "value": event:attr("apiKey"),
+  "secret": true
+}
+```
+
+**A list of names.** `"secret": ["apiKey", "webhookSecret"]` marks those keys. Send it with a value, or alone, to mark keys before they have values.
+
+```krl
+raise pds event "add_settings" attributes {
+  "name": "Square",
+  "keyed_rid": meta:rid,
+  "secret": ["apiKey", "webhookSecret"]
+}
+```
+
+**The schema.** An entry with `"secret": true` marks the string in `"key"`. When `"key"` is absent, PDS uses `"name"`. The schema is stored as given, and those keys join the secret list.
+
+```krl
+raise pds event "add_settings" attributes {
+  "name": "Square",
+  "keyed_rid": meta:rid,
+  "schema": [
+    { "key": "apiKey", "secret": true },
+    { "key": "shareEmail" }
+  ],
+  "data_key": "apiKey",
+  "value": event:attr("apiKey")
+}
+```
+
+Over HTTP, post the same attributes to the pico's channel tagged `pds` ([Event Exchange Protocol](/exp/event)):
+
+```
+POST /sky/event/<pds eci>/none/pds/add_settings
+Content-Type: application/json
+
+{
+  "keyed_rid": "com.example.square_webhook",
+  "name": "Square",
+  "data_key": "signatureKey",
+  "value": "<the key>",
+  "secret": true
+}
+```
+
+To replace a secret, raise `add_settings` again with the new `value` for that `data_key`. The mark already stored keeps the new value masked. Repeating `"secret": true` is safe, and it is what the About tab sends.
+
+Read the value from the ruleset it belongs to. Declare the module, then call it from that ruleset:
+
+```krl
+meta {
+  use module io.picolabs.pds alias pds
+}
+rule use_key {
+  select when square webhook
+  pre {
+    key = pds:config_value("apiKey")
+  }
+  noop()
+}
+```
+
+`get_config_value` is the same function. Both take the key and look up `meta:callingRID()`, the ruleset that called them, so each ruleset reads its own settings. A direct query of `io.picolabs.pds/config_value` has no other caller, so it reads `io.picolabs.pds`'s own settings.
+
+| Reader | What it receives for a secret key |
+|--------|-----------------------------------|
+| The owning ruleset, `pds:config_value(key)` or `pds:get_config_value(key)` | The stored value |
+| `settings` and `get_setting_data_value`, from any ruleset or channel | `{ "secret": true, "set": true }`, or `set: false` when no value is stored |
+| `pds:settings_added`, when the key just written is secret | That same mask in `value` |
+| The engine log | The value is left out |
+
+A marked key with no value still appears in `data`, as the `set: false` mask. Any ruleset installed on the pico can raise `pds:add_settings` and replace the value. The mask is what readers, the notification event, and the log receive.
+
+#### On the About tab
+
+Open the pico and choose **About**. **Ruleset settings** lists every ruleset that has a settings record, by its display name and rid. The note under that heading says a secret is shown as set or not set, and that replacing one writes a new value while the current one stays hidden. A plain value is shown next to its key. A secret key is a **set** or **not set** badge, a password field, and **Replace**. **Replace** sends `pds:add_settings` with that key, the typed value, and `"secret": true`. An empty field writes nothing.
 
 ### Reacting to changes
 
@@ -8485,7 +8580,7 @@ raise pds event "add_settings" attributes {
 | `pds:namespace_deleted` | A namespace was removed |
 | `pds:new_map_added` | A namespace was replaced |
 | `pds:profile_updated` | The profile changed |
-| `pds:settings_added` | A settings entry changed |
+| `pds:settings_added` | A settings entry changed. When the key just written is secret, `value` is the mask |
 
 ```krl
 rule contact_changed {
@@ -8595,15 +8690,18 @@ In KRL, a path into it is `ent:general{[namespace, key]}`.
   "io.picolabs.safeandmine": {
     "name": "SafeAndMine",
     "rid": "io.picolabs.safeandmine",
-    "data": {"shareEmail": false, "threshold": 60},
-    "schema": []
+    "data": {"shareEmail": false, "threshold": 60, "apiKey": "<stored value>"},
+    "schema": [],
+    "secret": ["apiKey"]
   }
 }
 ```
 
+`data` holds every value, including a secret. `secret` names the keys that [queries mask](#secret-settings).
+
 Use predictable namespaces so apps coexist on one pico: the framework's (`manifold`), an app's (`safeandmine`), a domain's (`sensor`), or a ruleset's rid.
 
-Don't store secrets in PDS general data unless the channels that can query it are restricted. Channel ECIs are capabilities; treat them as sensitive.
+A credential that one ruleset needs belongs in that ruleset's settings, with the key marked secret. General data is returned in full to any channel allowed to query it, so leave secrets out of it unless those channels are restricted. Channel ECIs are capabilities; treat them as sensitive.
 
 ## The protocol
 
@@ -8612,7 +8710,7 @@ Writing:
 1. An app's ruleset raises a `pds` event (`updated_profile`, `new_data_available`, …).
 2. A PDS rule checks the attributes and updates its entity variable.
 3. PDS raises a notification event (`profile_updated`, `data_added`, …) on the same pico.
-4. Other rulesets select the notification to react.
+4. The notification selects rules in other rulesets, which react.
 
 Apps never assign `ent:profile`, `ent:general`, or `ent:settings` themselves, which keeps storage in one place.
 
@@ -8629,7 +8727,7 @@ Reading: on the same pico, use the ruleset as a module; from another pico, `wran
 App ruleset                PDS                         Other rulesets on the pico
   |-- pds:updated_profile -->|                                    |
   |                          |-- merge ent:profile                |
-  |                          |-- pds:profile_updated ------------>| (if they select it)
+  |                          |-- pds:profile_updated ------------>| (if it selects their rules)
 ```
 
 ## Security
@@ -8651,7 +8749,9 @@ Practical guidance:
 - Install only rulesets you trust on production picos.
 - Use namespaces consistently, so apps don't duplicate canonical data.
 - Restrict query channels when general data includes sensitive fields.
-- Treat `pds:clear_all_data` as destructive.
+- Keep a credential in the owning ruleset's settings and mark the key secret. `settings` then returns the mask.
+- Treat `pds:clear_all_data` as destructive. The channel tagged `pds` denies that event. A ruleset on the pico can still raise it.
+- `getChannelEci` is provided to rulesets on the pico. It is not a shared query, so a channel that can read settings cannot collect the `pds` channel's ECI from it.
 
 ### Planned
 
@@ -8901,7 +9001,7 @@ The same operations exist for the developer UI on `/c/*` (passkey session). Inte
 
 # Event API (Sky)
 
-Raise an event on a pico over HTTP. The channel in the URL identifies the pico; its event policy has to allow the domain and type. Rules that select on that event run, and their directives come back in the response.
+Raise an event on a pico over HTTP. The channel in the URL identifies the pico; its event policy has to allow the domain and type. Rules that event selects run, and their directives come back in the response.
 
 Sky is the current [Event Exchange Protocol](/exp/) version; the path prefix is `/sky/event/…`.
 
@@ -8982,7 +9082,7 @@ The engine answers with JSON:
 | `ruleOutcomes` | Which rules fired, did not fire, or were not selected (when the engine records them) |
 | `events` | Events raised during the same transaction (not the ingress event). Omitted when there were none |
 
-A channel that doesn't allow the event answers with HTTP 200 and `{"error":"Error: Not allowed by channel policy"}`. On a mesh with [OAuth](/wrangler/oauth) turned on, a missing or bad bearer token is refused before the channel policy runs.
+An unknown ECI answers with HTTP 404 and `{"error":"Error: ECI not found <eci>"}`. A channel that doesn't allow the event answers with HTTP 403 and an error that names the event and the channel, such as `{"error":"Error: Not allowed by channel policy: event echo:hello on channel <eci>"}`. Errors raised while rules run still answer with HTTP 200 and an `{"error": …}` body. On a mesh with [OAuth](/wrangler/oauth) turned on, a missing or bad bearer token is refused before the channel policy runs.
 
 ### Special directives
 
@@ -9049,7 +9149,7 @@ Every query also gets an argument `_headers` with the request's HTTP headers, mi
 
 ## Response
 
-The body is the function's return value, as JSON (`Content-Type: application/json`). A channel that doesn't allow the query answers with HTTP 200 and `{"error":"Error: Not allowed by channel policy"}`. On a mesh with [OAuth](/wrangler/oauth) turned on, a missing or bad bearer token is refused first.
+The body is the function's return value, as JSON (`Content-Type: application/json`). An unknown ECI answers with HTTP 404 and `{"error":"Error: ECI not found <eci>"}`. A channel that doesn't allow the query answers with HTTP 403 and an error that names the query and the channel, such as `{"error":"Error: Not allowed by channel policy: query com.example.echo/hello on channel <eci>"}`. An error raised while the function runs still answers with HTTP 200 and an `{"error": …}` body, so check for `error` as well as the status. On a mesh with [OAuth](/wrangler/oauth) turned on, a missing or bad bearer token is refused first.
 
 ### Text and HTML
 
@@ -9127,10 +9227,10 @@ Installed on the root pico and on each new child automatically.
 
 | Ruleset | Doc |
 |---------|-----|
-| **io.picolabs.wrangler** | [wrangler](io.picolabs.wrangler.md) — **pico OS**; the supported API for mesh lifecycle (not raw `ctx:*`). If an operation is missing here, treat it as out-of-bounds or [file an engine issue](https://github.com/Picolab/pico-engine/issues). |
-| **io.picolabs.pds** | [pds](io.picolabs.pds.md) — profile and shared namespaced data |
-| **io.picolabs.subscription** | [subscription](io.picolabs.subscription.md) — relationships to other picos |
-| **io.picolabs.pico-engine-ui** | [pico-engine-ui](io.picolabs.pico-engine-ui.md) — developer UI channel |
+| **io.picolabs.wrangler** | [wrangler](/rulesets/io.picolabs.wrangler) — **pico OS**; the supported API for mesh lifecycle (not raw `ctx:*`). If an operation is missing here, treat it as out-of-bounds or [file an engine issue](https://github.com/Picolab/pico-engine/issues). |
+| **io.picolabs.pds** | [pds](/rulesets/io.picolabs.pds) — profile and shared namespaced data |
+| **io.picolabs.subscription** | [subscription](/rulesets/io.picolabs.subscription) — relationships to other picos |
+| **io.picolabs.pico-engine-ui** | [pico-engine-ui](/rulesets/io.picolabs.pico-engine-ui) — developer UI channel |
 
 ## Optional (install when needed)
 
@@ -9138,9 +9238,9 @@ Shipped under `/krl/` on your engine; install from the Rulesets tab or `wrangler
 
 | Ruleset | Doc | Notes |
 |---------|-----|--------|
-| **io.picolabs.oauth** | [oauth](io.picolabs.oauth.md) | **Root pico only** — optional mesh-wide OAuth on `/sky/*` |
-| **io.picolabs.portable_subtree** | [portable_subtree](io.picolabs.portable_subtree.md) | Portable export/import of subtrees (identity-aware move) |
-| **io.picolabs.xmlui** | [Pico views](../pico-views.md) | Optional. A `@view` function is a page at `/ui/{eci}/{rid}/`; a `@component` function is a reusable part. Ships the `PicoTheme`, `PicoSettings`, `PicoThemeField`, and `PicoAccessTokenField` components |
+| **io.picolabs.oauth** | [oauth](/rulesets/io.picolabs.oauth) | **Root pico only** — optional mesh-wide OAuth on `/sky/*` |
+| **io.picolabs.portable_subtree** | [portable_subtree](/rulesets/io.picolabs.portable_subtree) | Portable export/import of subtrees (identity-aware move) |
+| **io.picolabs.xmlui** | [Pico views](/pico-views) | Optional. A `@view` function is a page at `/ui/{eci}/{rid}/`; a `@component` function is a reusable part. Ships the `PicoTheme`, `PicoSettings`, `PicoThemeField`, and `PicoAccessTokenField` components |
 
 Application rulesets (Manifold, your apps) are not bundled; install their KRL URLs like any other ruleset.
 

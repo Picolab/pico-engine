@@ -39,7 +39,7 @@ Discovery is opt-in per ruleset. Add:
 
 1. An **`app`** map — short metadata (`name`, `version`, optional `title`, `description`, `iconURL`).
 2. A **`bindings()`** function — the integrator contract (queries, events, notifications).
-3. A **discovery rule** that selects on `discovery capabilities` and sends a directive.
+3. A **discovery rule**, selected by `discovery capabilities`, that sends a directive.
 
 ```krl
 ruleset io.picolabs.myapp {

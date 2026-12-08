@@ -56,7 +56,7 @@ Use events, and let every pico work at its own pace. Vaughn Vernon describes the
 4. A rule in the fleet **gathers** them, one at a time, as they arrive.
 5. Another rule checks whether every vehicle has answered. When all have, the fleet finishes the report.
 
-There are no queries in this flow, only events. Events go to a pico, not to a particular rule: each pico has its own event bus, and any rule that selects the event runs. A rule doesn't need to know who raised the event, or what else is listening.
+There are no queries in this flow, only events. Events go to a pico, not to a particular rule: each pico has its own event bus, and any rule the event selects runs. A rule doesn't need to know who raised the event, or what else is listening.
 
 Fuse's weekly report used exactly this pattern, with a timer added as a safety net. Each oval is a pico, each rounded box a rule, and each arrow an event. Picos with the same name are the same pico, drawn again to show the next step:
 

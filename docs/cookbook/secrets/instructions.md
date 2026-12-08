@@ -67,7 +67,7 @@ rule set_webhook {
 }
 ```
 
-**Idle until configured.** Two rules select `notifier:message`, and their `where` clauses decide which one runs:
+**Idle until configured.** `notifier:message` can select two rules, and their `where` clauses decide which one runs:
 
 ```krl
 rule notify {
@@ -87,7 +87,7 @@ rule not_configured {
 }
 ```
 
-**Accepting or refusing.** The hook service's webhook channel allows only `hook:post`. Its `receive` rule selects posts `where event:attr("token") == token()`, and `refuse` selects the rest.
+**Accepting or refusing.** The hook service's webhook channel allows only `hook:post`. Posts `where event:attr("token") == token()` select its `receive` rule, and the rest select `refuse`.
 
 ## Change it and watch
 

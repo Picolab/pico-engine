@@ -27,7 +27,7 @@ The result of these properties is a programming model that more closely resemble
 
 # Rule Evaluation
 
-The pico engine allows unique channel identifiers to be created for each pico.  [Channels](https://picolabs.atlassian.net/wiki/display/docs/Event+Channels) create http [event](https://picolabs.atlassian.net/wiki/display/docs/Events+and+Queries+Lesson) URL's.  The pico engine accepts http events on event URL's and evaluates any installed rules which select on the accepted event.
+The pico engine allows unique channel identifiers to be created for each pico.  [Channels](https://picolabs.atlassian.net/wiki/display/docs/Event+Channels) create http [event](https://picolabs.atlassian.net/wiki/display/docs/Events+and+Queries+Lesson) URL's.  The pico engine accepts http events on event URL's and evaluates any installed rules the accepted event selects.
 
 For a rule to be executed in a pico on an event, a ruleset must be
 
@@ -38,7 +38,7 @@ For a rule to be executed in a pico on an event, a ruleset must be
 
 A rule is like the body of an `if` statement whose condition is its `select when`. Rules change a pico's state by setting persistent variables, and they raise and send events. Each part of a rule runs in order:
 
-1. **[Select](/krl/rulesets/rules/the-select-statement).** The event expression decides whether the rule runs for this event. Rules in one ruleset that select the same event run in the order they're written.
+1. **[Select](/krl/rulesets/rules/the-select-statement).** The event expression decides whether the rule runs for this event. Rules in one ruleset that the same event selects run in the order they're written.
 2. **[Prelude](/krl/rulesets/rules/prelude/)** (`pre { }`). Declarations computed for the rest of the rule. They are names, not variables: each is declared once.
 3. **[Action block](/krl/rulesets/rules/actions/).** An optional condition, `if <expr> then`, and the actions: one, several in [`every { }`](/krl/rulesets/rules/actions/compound-actions), or one picked by value with [`choose`](/krl/rulesets/rules/actions/compound-actions), KRL's case statement. The rule *fires* when the condition is true, or when there's no condition. A rule has one action block, and an action can't have an `else`.
 4. **[Postlude](/krl/rulesets/rules/postlude/).** Where persistent variables are set and events are raised. Use one of `fired { }` (runs if the rule fired), `notfired { }` (if it didn't), or `always { }`. After `fired` or `notfired` can come an `else { }` for the opposite case, and then a `finally { }` for what happens either way.
@@ -120,7 +120,7 @@ ruleset rulesetExample{// "rulesetExample" is the RID, and must be unique in the
   rule exampleRule{//First: give the name
     //Second: the select statement tells the engine software when to run the following code. When events (NOT QUERIES)
     //are received, the engine matches up the domain name and type name with those given in the select statements of
-    //rules on installed rulesets and queues them up to run. Rules in the same ruleset that select on the same domain and type
+    //rules on installed rulesets and queues them up to run. Rules in the same ruleset that the same domain and type select
     //will be queued up from top going down. This garentees order of exacution within a single ruleset.
     select when exampleDomain exampleType
 

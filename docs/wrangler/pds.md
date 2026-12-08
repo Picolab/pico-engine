@@ -16,7 +16,7 @@ Design principles:
 
 - **PDS owns the data.** Apps don't write `ent:profile`, `ent:general`, or `ent:settings` themselves. They raise `pds` events; PDS rules store the data and announce the change.
 - **Reads go through shared functions.** Other rulesets `use module io.picolabs.pds` and call its functions (`profile`, `items`, `config_value`, …).
-- **Writes are events.** Raise `pds:updated_profile`, `pds:new_data_available`, and so on; select `pds:profile_updated`, `pds:data_added`, and so on to react.
+- **Writes are events.** Raise `pds:updated_profile`, `pds:new_data_available`, and so on; `pds:profile_updated`, `pds:data_added`, and so on select the rules that react.
 - **One PDS per pico.** The engine installs it on the root pico, and Wrangler installs it on every child.
 
 PDS doesn't replace relationships, channels, or Wrangler; it complements them. Relationships are the wire; PDS is the notebook each pico keeps about itself. Not everything belongs in it: see the next section.
@@ -463,7 +463,7 @@ Writing:
 1. An app's ruleset raises a `pds` event (`updated_profile`, `new_data_available`, …).
 2. A PDS rule checks the attributes and updates its entity variable.
 3. PDS raises a notification event (`profile_updated`, `data_added`, …) on the same pico.
-4. Other rulesets select the notification to react.
+4. The notification selects rules in other rulesets, which react.
 
 Apps never assign `ent:profile`, `ent:general`, or `ent:settings` themselves, which keeps storage in one place.
 
@@ -480,7 +480,7 @@ Reading: on the same pico, use the ruleset as a module; from another pico, `wran
 App ruleset                PDS                         Other rulesets on the pico
   |-- pds:updated_profile -->|                                    |
   |                          |-- merge ent:profile                |
-  |                          |-- pds:profile_updated ------------>| (if they select it)
+  |                          |-- pds:profile_updated ------------>| (if it selects their rules)
 ```
 
 ## Security

@@ -120,7 +120,7 @@ The standard example is `wrangler:ruleset_installed`, raised when a ruleset is i
 select when wrangler ruleset_installed where event:attr("rids") >< meta:rid
 ```
 
-Another example is creating a child. A rule that asks wrangler for a child with `raise wrangler event "new_child_request"` gets `wrangler:new_child_created` back, but so does any other rule in any ruleset that selects it, whether or not it asked. Correlate with an attribute that passes through, such as `meta:txnId`, which is unique to this schedule:
+Another example is creating a child. A rule that asks wrangler for a child with `raise wrangler event "new_child_request"` gets `wrangler:new_child_created` back, but so does any other rule it selects, in any ruleset, whether or not that rule asked. Correlate with an attribute that passes through, such as `meta:txnId`, which is unique to this schedule:
 
 ```krl
 rule make_child {
@@ -153,7 +153,7 @@ rule send_twilio_sms_message {
 
 This rule is **not** triggered by raising `twilio:send_twilio_sms_message`. That's a common mistake: rules aren't procedures that you call by raising an event named after them. Raise the event the rule selects on, `twilio:new_sms_message`.
 
-When two rules select the same event, both are scheduled, in the order written. That makes this pattern work:
+When the same event selects two rules, both are scheduled, in the order written. That makes this pattern work:
 
 ```krl
 rule check_for_a_known_number {

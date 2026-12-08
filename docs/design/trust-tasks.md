@@ -107,7 +107,7 @@ Resolution: the task enters and leaves as **facts about the task**, and only a b
 | `trust_task:outcome` | Handler rule | Result reached: `{id, payload}` or `{id, error}` |
 | `trust_task:responded` | Binding ruleset | Response or error sent; terminal state recorded |
 
-Only `received` and `responded` cross the pico's boundary; the others are internal. Handler rules stay ordinary KRL: they select on `trust_task:accepted` with a type match and raise their own domain fact alongside `outcome`, so other rulesets can react to `acl:role_changed` without knowing a Trust Task was involved. That keeps "rules have functionality; events do not."
+Only `received` and `responded` cross the pico's boundary; the others are internal. Handler rules stay ordinary KRL: `trust_task:accepted` selects them, with a type match, and they raise their own domain fact alongside `outcome`, so other rulesets can react to `acl:role_changed` without knowing a Trust Task was involved. That keeps "rules have functionality; events do not."
 
 ### Sketch (illustrative, not final)
 
@@ -156,7 +156,7 @@ The framework requires each binding to specify carriage, identity mapping, consi
 | `received` | `trust_task:received` admitted by channel policy |
 | `validated` | Binding finished envelope, payload schema, expiry, recipient, proof, duplicate-id checks |
 | `accepted` | `trust_task:accepted` raised (authorization passed) |
-| `executing` | A handler rule selected the accepted task |
+| `executing` | The accepted task selected a handler rule |
 | `suspended` | `trust_task:suspended` |
 | `responded` / `errored` | `trust_task:responded` with a `#response` or `trust-task-error` |
 | `cancelled` | `trust-task-control` cancel accepted; `effects` lists what already happened |

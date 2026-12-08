@@ -41,7 +41,7 @@ See `packages/krl-compiler/src/c/Ruleset.js`, `compile.js` (`eventScope.getTesti
 **Limits:**
 
 - **Per ruleset**, not merged for the pico.
-- **Events only where rules listen** — not events the RS **raises** unless another rule selects them.
+- **Events only where rules listen** — not events the RS **raises** unless they select another rule.
 - **Attrs are heuristic** — only names appearing in rule bodies; no required/optional, no types.
 - **`addAttr` is rule-wide** — an attr read in one branch may be attributed to all events in that rule.
 - **Duplicates** — same `domain:name` from multiple rules or manual + compiler merge awkwardly.
@@ -186,7 +186,7 @@ Conflicts **never block an install**: rulesets are installed for what they do, a
 | ~~Errors are swallowed~~ | Done: log at error/warn in `schemaNotify` | — |
 | ~~Fires on every install, not on change~~ | Done: compare `picoSchema()` before/after | — |
 
-**Raise only on actual change.** A rule may select `wrangler schema_updated` and react by flushing or installing other rulesets (S12). If the event fires on every install or flush, such a rule can loop. The engine compares the pico schema before and after (or the contributing ruleset's hash) and raises only when something discoverable changed. A flush of an unchanged hash is already a no-op in the registry; this keeps the event consistent with that.
+**Raise only on actual change.** A rule selected by `wrangler schema_updated` may react by flushing or installing other rulesets (S12). If the event fires on every install or flush, such a rule can loop. The engine compares the pico schema before and after (or the contributing ruleset's hash) and raises only when something discoverable changed. A flush of an unchanged hash is already a no-op in the registry; this keeps the event consistent with that.
 
 **Target attrs** (superset of P2's; existing `rid`/`action` keep their meaning):
 
@@ -404,7 +404,7 @@ Three kinds, which mean different things to a caller:
 
 | `via` | Code | Goes to | Meaning for a caller |
 |-------|------|---------|----------------------|
-| `raise` | `raise D event T [for rid]` in the postlude | This pico's own event bus | Internal. A caller sees its effect only through other rules that select it |
+| `raise` | `raise D event T [for rid]` in the postlude | This pico's own event bus | Internal. A caller sees its effect only through other rules it selects |
 | `send` | `event:send({ eci, domain, type, … })` in the action block, directly or inside a `defaction` defined in this ruleset | Another pico (or a channel on this one) | Outbound. `target` is the ECI expression as source text; when it comes from an event attr (e.g. `event:attr("callback_eci")`, or an entity value stored from one), discovery marks it **`replyTo: "<attr>"`** — the caller will receive this event on the channel it supplied |
 | `schedule` | `schedule D event T at … / repeat …` | This pico's own bus, later | Internal and deferred |
 
@@ -447,7 +447,7 @@ This is what solves "one event, several operations": Manifold's `child_initializ
 
 #### Events are not operations
 
-Rules have functionality; events do not. A given event may or may not have an effect depending on the full event expression, the rule's condition, and the pico's state. `install_thing_ruleset` selects `wrangler child_initialized` only `where event_name == "manifold_create_thing"`, acts only if `child_eci && absoluteURL`, and its effect depends on where the pico is in the create-thing cascade.
+Rules have functionality; events do not. A given event may or may not have an effect depending on the full event expression, the rule's condition, and the pico's state. `wrangler child_initialized` selects `install_thing_ruleset` only `where event_name == "manifold_create_thing"`, acts only if `child_eci && absoluteURL`, and its effect depends on where the pico is in the create-thing cascade.
 
 | Layer | What it is | Source | What it can promise |
 |-------|------------|--------|---------------------|
@@ -521,7 +521,7 @@ Embedded on the ruleset module (replaces `__testing1`). Only annotated rules and
 }
 ```
 
-**`alsoSelectedBy`** lists the other rules **in the same ruleset** that select the same entry event, each with its `select` and `condition` as source text. One logical operation is often split across rules — Manifold's `remove_thing` is handled by `removeThingSubscription` (annotated), `removeThingOrphan`, and `removeThingOrphanChild`. The author annotates one; discovery still shows every rule that will see the event, so the gating picture is complete without annotating the rest. Rules in other rulesets are not listed (their order relative to this one is undefined).
+**`alsoSelectedBy`** lists the other rules **in the same ruleset** that the same entry event selects, each with its `select` and `condition` as source text. One logical operation is often split across rules — Manifold's `remove_thing` is handled by `removeThingSubscription` (annotated), `removeThingOrphan`, and `removeThingOrphanChild`. The author annotates one; discovery still shows every rule that will see the event, so the gating picture is complete without annotating the rest. Rules in other rulesets are not listed (their order relative to this one is undefined).
 
 **Engine on install:** read compiled discovery JSON for the installed URL/RID → merge into the pico-level aggregate. Two rulesets annotating rules on the same event remain separate operations in ruleset schema (keyed by `rid:rule`); the pico schema groups by entry event.
 
