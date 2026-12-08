@@ -226,6 +226,7 @@ security fix — both are platform maturity, not sensor-specific.
    - Turn the `CHANGELOG.md` `# Unreleased` section into `# <version> - <date>`.
    - Point the release line in `CLAUDE.md`, the pico-framework cell above and `docs/developing/running.md` at the new version.
    - Run `npm run build` and the full `npm test` on Node 22. **Any failure, including an ava "unhandled rejection", stops the release.** (That is how 1.10.4 found the compile-failure crash.)
+   - Run `npm run check:krl-schema-samples` (`npm test` doesn't). On drift, regenerate each sample it names (it prints the command), then `npm run generate:llms`, and include the regenerated `tools/krl-schema/samples/`, `docs/rulesets/` and `docs/llms*.txt` in the release commit. (The published wrangler docs drifted through #526 and #511 unnoticed until `b1e4ea3d`.)
 2. The user pushes.
 3. Annotated tag `git tag -a v<version> -m "Pico Engine <version>" <release commit>`, then push the tag.
 4. `gh release create v<version> -R Picolab/pico-engine --title <version> --notes-file docs/release/<version>.md --latest`.
