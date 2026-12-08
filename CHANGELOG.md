@@ -1,7 +1,16 @@
-# Unreleased
+# 1.10.4 - December 7, 2026
 
+* **Upgrade** — flush `io.picolabs.wrangler` and `io.picolabs.pico-engine-ui` in existing picos to get the wrangler and developer UI fixes below. See [1.10.4 release notes](docs/release/1.10.4.md).
+* **Fix** — installing or flushing a ruleset that doesn't compile no longer crashes the engine process (an unhandled rejection in the compile cache since 1.10.1).
+* **KRL `time:`** — UTC unless a zone is named: `time:strftime` no longer uses the server's zone, its `{"tz": …}` option works (daylight saving, `%z`, `%Z`), `time:now({"tz": …})` returns an offset string, and `time:new(date, {"tz": …})` reads wall-clock time in a zone. The time docs are rewritten, with recipes for the classic engine's time predicates (#557).
+* **One pico name** — wrangler owns it; the developer UI renames through `wrangler name_changed` and follows it. A pico whose names had drifted takes the UI's name once (#549, #567).
 * **HTTP** — an unknown ECI now gets 404 and a channel-policy refusal gets 403 (both were 200 with an `{error}` body). The body is unchanged, and the policy message names the event or query and the channel it was refused on (#520).
-* **Developer UI** — a child added without a name gets a generated name (as wrangler gives one, #526) instead of its parent's name. Existing engines need to flush `io.picolabs.pico-engine-ui`.
+* **Fix** — `schedule:remove` no longer erases the other scheduled events of the ruleset (#669).
+* **KRL** — redeclaring a `setting(...)` name in `pre` or `foreach` is a compile error (#590). `.as("RegExp")` reads the `re#…#flags` form (#211). `random:number()` and `random:integer()` with no bounds give 0..1 again (#600). The `.put` hint is given only for `put(key, value)` (#446).
+* **Wrangler** — deleting a pico cancels its subtree's relationships first (#511); `new_child_request` without a name creates a child with a generated name (#526); `wrangler:channels(tags)` normalizes the tags it looks for (#611).
+* **Engine** — `/sky/event` sends a redirect or JSON, never both (#566); ruleset source fetches time out after 30s (#614); `meta:host` is set at startup (#597); a query to an unshared function says so (#606).
+* **Developer UI** — an open card scrolls again; the browser tab shows the root pico's name; a child added without a name gets a generated name instead of its parent's; About clears the name after adding (#496) and offers delete only for a child with no children (#495); a flush needing a missing module says so (#569); non-JSON server answers give a readable error (#661); Testing sends text fields as typed (#627).
+* **Docs** — `schedule` (#662), `time` (#557), `choose` (#443), wrangler names, and the 404/403 responses in the Event and Query pages.
 
 # 1.10.3 - December 5, 2026
 

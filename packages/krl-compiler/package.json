@@ -1,6 +1,6 @@
 {
   "name": "krl-compiler",
-  "version": "1.10.3",
+  "version": "1.10.4",
   "description": "KRL compiler",
   "main": "src/index.js",
   "bin": {
