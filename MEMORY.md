@@ -218,6 +218,22 @@ e505a1a2 Fix invite links to always show registration
 declarative pico surface (integrators, Testing tab, discovery) with the long-standing channel-policy
 security fix — both are platform maturity, not sensor-specific.
 
+**Releasing** (every patch or minor; settled 2026-12-07). In order:
+
+1. **Release commit**, as a Worklist item:
+   - Bump `lerna.json` and the eight `packages/*/package.json` versions; dependency ranges stay as they are.
+   - Write `docs/release/<version>.md`, leading with the bundled rulesets to flush.
+   - Turn the `CHANGELOG.md` `# Unreleased` section into `# <version> - <date>`.
+   - Point the release line in `CLAUDE.md`, the pico-framework cell above and `docs/developing/running.md` at the new version.
+   - Run `npm run build` and the full `npm test` on Node 22. **Any failure, including an ava "unhandled rejection", stops the release.** (That is how 1.10.4 found the compile-failure crash.)
+2. The user pushes.
+3. Annotated tag `git tag -a v<version> -m "Pico Engine <version>" <release commit>`, then push the tag.
+4. `gh release create v<version> -R Picolab/pico-engine --title <version> --notes-file docs/release/<version>.md --latest`.
+5. The user runs `npm run publish`. **An agent never runs it.**
+6. **ECR**, once npm has the version (below).
+7. **Extend the release report**, `docs/release-reports/<minor>.md` plus its README index row, as a Worklist item modeled on `f2735145` / `0309f81f`. **A release isn't done until its report covers it.**
+8. Deploy to ECS only when the user asks.
+
 **Container images:** push each release to both registries. Private, used by ECS: `289357741533.dkr.ecr.us-east-1.amazonaws.com/pico-engine:<version>`. Public: `public.ecr.aws/f0m0d1a1/pico-engine:<version>` (`f0m0d1a1` is the AWS-assigned alias). Build `node:22-alpine` with `npm install -g pico-engine@<version>`, `linux/arm64`, to match the Fargate task. The public `latest` tag tracks the release just pushed.
 
 **TODO (deferred from 1.10):** `meta { debug on|off }` per-ruleset debugging (unmask own secret settings, detailed logs; new keyword, engine switch, never in logs) — see [`docs/design/secure-remote-access-1.10.md` § Deferred](docs/design/secure-remote-access-1.10.md).
