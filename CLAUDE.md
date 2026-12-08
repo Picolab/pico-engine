@@ -75,7 +75,7 @@ rule name {
 
 Also: `if X then noop(); fired { … }` runs `fired` when X is **true**. Rules in one ruleset selected by the same event run in **source order** (the order they're written), and `last` stops only the rest of that ruleset; across rulesets the order is undefined. A stray character after `meta { }` silently prevents registration — if a ruleset never seems to run, check it actually loaded.
 
-Terminology: **relationships** (1.6.2+; "subscriptions" in older code and docs). Channels have **ECIs** and **policies**; policy is the authorization gate. Every pico has a `discovery` channel. **Events select rules; a rule never selects an event.** Write "`wrangler pico_setup` selects the rule" or "the rule is selected by `wrangler pico_setup`", not "the rule selects `wrangler pico_setup`".
+Terminology: **relationships** (1.6.2+; "subscriptions" in older code and docs). Channels have **ECIs** and **policies**; policy is the authorization gate. Every pico has a `discovery` channel. **Events select rules; a rule never selects an event.** Write "`wrangler pico_setup` selects the rule", "the rule is selected by `wrangler pico_setup`" or "the rule selects on `wrangler pico_setup`", not "the rule selects `wrangler pico_setup`".
 
 ## Working in this repo
 
